@@ -9,7 +9,7 @@ document.addEventListener("DOMContentLoaded", () => {
           observerInstance.unobserve(entry.target);
         }
       });
-    }, { threshold: 0.12 });
+    }, { threshold: 0.18, rootMargin: "0px 0px -6% 0px" });
 
     revealItems.forEach((item) => observer.observe(item));
   } else {
