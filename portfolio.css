@@ -39,28 +39,55 @@ a {
   text-transform: uppercase;
 }
 
-.site-name {
+.site-label {
   display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 18px;
-  margin: 0 0 8px;
-  font-size: clamp(2.2rem, 6vw, 4.8rem);
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 24px;
+  letter-spacing: 0.16em;
+}
+
+.site-label::before {
+  content: "";
+  width: 10px;
+  height: 10px;
+  flex: 0 0 10px;
+  background: #d63d31;
+}
+
+.site-name {
+  display: block;
+  margin: 0;
   line-height: 1;
   letter-spacing: -0.04em;
 }
 
+.site-name-en {
+  display: block;
+  font-size: clamp(2.6rem, 7vw, 5.4rem);
+}
+
 .site-name-cn {
-  color: #777773;
-  font-size: 0.34em;
-  font-weight: 400;
-  letter-spacing: 0.08em;
+  display: block;
+  margin-top: 14px;
+  color: #d63d31;
+  font-size: clamp(1.2rem, 2.4vw, 1.8rem);
+  font-weight: 500;
+  letter-spacing: 0.24em;
 }
 
 .site-role {
-  margin: 0 0 28px;
-  font-size: 1.1rem;
+  margin: 28px 0 4px;
+  font-size: 1.12rem;
   font-weight: 600;
+  letter-spacing: 0.01em;
+}
+
+.site-role-cn {
+  margin: 0 0 28px;
+  color: #777773;
+  font-size: 0.92rem;
+  letter-spacing: 0.12em;
 }
 
 .site-bio {
@@ -93,9 +120,11 @@ a {
 
 .section-heading {
   display: flex;
-  align-items: flex-start;
-  gap: 18px;
-  margin-bottom: 30px;
+  align-items: flex-end;
+  gap: 20px;
+  margin-bottom: 24px;
+  padding-bottom: 18px;
+  border-bottom: 1px solid #1d1d1f;
 }
 
 .section-index {
@@ -104,13 +133,14 @@ a {
 
 .section-title {
   margin: 0;
-  font-size: 1rem;
-  letter-spacing: 0.08em;
+  font-size: clamp(1.35rem, 3vw, 2rem);
+  line-height: 1.05;
+  letter-spacing: -0.02em;
   text-transform: uppercase;
 }
 
 .section-note {
-  margin: 6px 0 0;
+  margin: 8px 0 0;
   color: #777773;
   font-size: 0.9rem;
 }
@@ -311,13 +341,9 @@ a {
     margin-bottom: 72px;
   }
 
-  .site-name {
-    gap: 10px;
-  }
-
   .site-name-cn {
-    width: 100%;
-    font-size: 0.4em;
+    margin-top: 10px;
+    font-size: 1rem;
   }
 
   .project-card {
