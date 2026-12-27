@@ -22,7 +22,17 @@ a {
 
 .site-header {
   max-width: 760px;
-  margin-bottom: 96px;
+  margin-bottom: 112px;
+}
+
+.site-label,
+.section-index,
+.project-kicker {
+  margin: 0 0 12px;
+  color: #6b6b68;
+  font-size: 0.78rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
 }
 
 .site-name {
@@ -48,23 +58,68 @@ a {
   font-size: 0.95rem;
 }
 
+.projects-section {
+  max-width: 960px;
+}
+
+.section-heading {
+  display: flex;
+  align-items: baseline;
+  gap: 18px;
+  margin-bottom: 30px;
+}
+
+.section-index {
+  margin: 0;
+}
+
 .section-title {
-  margin: 0 0 28px;
+  margin: 0;
   font-size: 1rem;
   letter-spacing: 0.08em;
   text-transform: uppercase;
 }
 
+.project-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 62px;
+}
+
+.filter-button {
+  border: 1px solid #c9c9c5;
+  border-radius: 999px;
+  background: #ffffff;
+  color: #1d1d1f;
+  padding: 8px 14px;
+  font: inherit;
+  font-size: 0.88rem;
+  cursor: pointer;
+}
+
+.filter-button.is-active,
+.filter-button:hover {
+  border-color: #1d1d1f;
+  background: #1d1d1f;
+  color: #ffffff;
+}
+
 .projects {
   display: grid;
-  gap: 64px;
+  gap: 80px;
 }
 
 .project-card {
   display: grid;
-  gap: 22px;
-  padding-top: 28px;
+  gap: 0;
+  padding-top: 30px;
   border-top: 1px solid #d8d8d4;
+  transition: opacity 220ms ease, transform 220ms ease;
+}
+
+.project-card.is-hidden {
+  display: none;
 }
 
 .project-card h3 {
@@ -74,24 +129,24 @@ a {
 }
 
 .project-year {
-  margin: 0 0 20px;
+  margin: 0 0 24px;
   color: #666666;
   font-size: 0.9rem;
 }
 
 .project-block {
-  margin: 0 0 18px;
+  max-width: 800px;
+  margin: 0 0 20px;
 }
 
 .project-block h4 {
   margin: 0 0 6px;
-  font-size: 0.8rem;
+  font-size: 0.78rem;
   letter-spacing: 0.08em;
   text-transform: uppercase;
 }
 
 .project-block p {
-  max-width: 760px;
   margin: 0;
 }
 
@@ -101,12 +156,12 @@ a {
 
 .project-link {
   display: inline-block;
-  margin-top: 4px;
+  margin-top: 8px;
   font-weight: 600;
 }
 
 .site-footer {
-  margin-top: 104px;
+  margin-top: 112px;
   padding-top: 24px;
   border-top: 1px solid #d8d8d4;
   font-size: 0.9rem;
@@ -142,16 +197,27 @@ a {
   padding-left: 20px;
 }
 
+.reveal {
+  opacity: 0;
+  transform: translateY(24px);
+  transition: opacity 700ms ease, transform 700ms ease;
+}
+
+.reveal.is-visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
 @media screen and (max-width: 640px) {
   body {
     padding: 44px 20px;
   }
 
   .site-header {
-    margin-bottom: 64px;
+    margin-bottom: 72px;
   }
 
   .site-footer {
-    margin-top: 72px;
+    margin-top: 80px;
   }
 }
