@@ -1,18 +1,89 @@
 <!doctype html>
-<html lang="en">
+<html lang="zh-CN">
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Camera trails — p5.js</title>
-    <link rel="stylesheet" href="page.css?v=2">
+    <meta name="description" content="Chen Shanna — Creative Technology and Embodied Interaction">
+    <title>Chen Shanna — Creative Technology &amp; Embodied Interaction</title>
+    <link rel="stylesheet" href="portfolio.css">
   </head>
   <body>
-    <h1>Camera trails</h1>
-    <p>p5.js</p>
-    <button id="start">Start camera</button>
-    <p id="status" role="status">Click Start camera.</p>
-    <main id="picture"></main>
-    <script src="p5.min.js"></script>
-    <script src="sketch.js?v=2"></script>
+    <header class="site-header reveal">
+      <p class="site-label">Technical Portfolio</p>
+      <h1 class="site-name">CHEN SHANNA</h1>
+      <p class="site-role">创意技术与具身交互</p>
+      <p class="site-bio">我通过沉浸式 VR、物理计算与创意编码设计具身交互体验，关注身体感知、感官反馈与情绪体验。</p>
+      <a class="site-email" href="mailto:csn63700@163.com">csn63700@163.com</a>
+    </header>
+
+    <main>
+      <section class="projects-section" aria-labelledby="projects-title">
+        <div class="section-heading reveal">
+          <p class="section-index">01</p>
+          <h2 id="projects-title" class="section-title">Selected Projects</h2>
+        </div>
+
+        <nav class="project-filters reveal" aria-label="项目分类">
+          <button class="filter-button is-active" type="button" data-filter="all">All</button>
+          <button class="filter-button" type="button" data-filter="xr">XR / VR</button>
+          <button class="filter-button" type="button" data-filter="physical">Physical Computing</button>
+          <button class="filter-button" type="button" data-filter="creative">Creative Coding</button>
+        </nav>
+
+        <div class="projects">
+          <article class="project-card reveal" data-category="xr">
+            <p class="project-kicker">01 / XR &amp; VR</p>
+            <h3>Where Is My Brain?</h3>
+            <p class="project-year">Immersive VR Interaction · 2026</p>
+
+            <div class="project-block">
+              <h4>项目目的</h4>
+              <p>探索持续工作状态下的身心失配，以及通过 VR 空间体验重新建立身体感知。</p>
+            </div>
+
+            <div class="project-block">
+              <h4>技术实现</h4>
+              <p>基于 Unity 构建多阶段 VR 交互系统，将头部与手柄追踪、状态交互、碰撞检测、射线交互、场景切换、空间音频、动态 UI、动画触发与虚拟对象显隐控制整合到完整体验中，并部署至 PICO、Windows 和 macOS。</p>
+            </div>
+
+            <div class="project-block">
+              <h4>关键词</h4>
+              <p class="keywords">Unity · C# · PICO VR · Head &amp; Controller Tracking · State-Based Interaction · Collision Detection · Raycast Interaction · Spatial Audio · Dynamic UI</p>
+            </div>
+
+            <a class="project-link" href="where-is-my-brain.html">查看项目详情 →</a>
+          </article>
+
+          <article class="project-card reveal" data-category="physical creative">
+            <p class="project-kicker">02 / Physical Computing &amp; Creative Coding</p>
+            <h3>Before You Are Defined</h3>
+            <p class="project-year">Web-to-Hardware Interaction · 2026</p>
+
+            <div class="project-block">
+              <h4>项目目的</h4>
+              <p>探索网页界面事件与实体机械动作之间的转换关系，将数字交互转化为可观察、可反馈的机械运动，并进一步尝试通过摄像头输入建立人与机械系统之间的交互联系。</p>
+            </div>
+
+            <div class="project-block">
+              <h4>技术实现</h4>
+              <p>以 Arduino UNO 为控制核心，建立网页端与 Arduino 之间的 USB 串口通信，将网页事件映射为机械手运动指令；同时开展摄像头人体轮廓识别实验，完成从网页事件到实体机械动作的交互原型。</p>
+            </div>
+
+            <div class="project-block">
+              <h4>关键词</h4>
+              <p class="keywords">Arduino UNO · USB Serial · Web-to-Hardware Control · Physical Computing · Mechanical Control · Camera Interaction · Event Mapping · Hardware Prototyping</p>
+            </div>
+
+            <a class="project-link" href="before-you-are-defined.html">查看项目详情 →</a>
+          </article>
+        </div>
+      </section>
+    </main>
+
+    <footer class="site-footer reveal">
+      <a href="mailto:csn63700@163.com">csn63700@163.com</a>
+    </footer>
+
+    <script src="portfolio.js"></script>
   </body>
 </html>
