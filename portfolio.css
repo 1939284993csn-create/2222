@@ -1,0 +1,157 @@
+* {
+  box-sizing: border-box;
+}
+
+:root {
+  color: #1d1d1f;
+  background: #f5f5f3;
+  font-family: Arial, Helvetica, sans-serif;
+  line-height: 1.6;
+}
+
+body {
+  max-width: 1080px;
+  margin: 0 auto;
+  padding: 72px 32px 64px;
+  background: #ffffff;
+}
+
+a {
+  color: inherit;
+}
+
+.site-header {
+  max-width: 760px;
+  margin-bottom: 96px;
+}
+
+.site-name {
+  margin: 0 0 8px;
+  font-size: clamp(2.2rem, 6vw, 4.8rem);
+  line-height: 1;
+  letter-spacing: -0.04em;
+}
+
+.site-role {
+  margin: 0 0 28px;
+  font-size: 1.1rem;
+  font-weight: 600;
+}
+
+.site-bio {
+  max-width: 680px;
+  margin: 0 0 24px;
+  font-size: 1.1rem;
+}
+
+.site-email {
+  font-size: 0.95rem;
+}
+
+.section-title {
+  margin: 0 0 28px;
+  font-size: 1rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.projects {
+  display: grid;
+  gap: 64px;
+}
+
+.project-card {
+  display: grid;
+  gap: 22px;
+  padding-top: 28px;
+  border-top: 1px solid #d8d8d4;
+}
+
+.project-card h3 {
+  margin: 0 0 4px;
+  font-size: clamp(1.6rem, 3vw, 2.4rem);
+  line-height: 1.15;
+}
+
+.project-year {
+  margin: 0 0 20px;
+  color: #666666;
+  font-size: 0.9rem;
+}
+
+.project-block {
+  margin: 0 0 18px;
+}
+
+.project-block h4 {
+  margin: 0 0 6px;
+  font-size: 0.8rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.project-block p {
+  max-width: 760px;
+  margin: 0;
+}
+
+.keywords {
+  color: #555555;
+}
+
+.project-link {
+  display: inline-block;
+  margin-top: 4px;
+  font-weight: 600;
+}
+
+.site-footer {
+  margin-top: 104px;
+  padding-top: 24px;
+  border-top: 1px solid #d8d8d4;
+  font-size: 0.9rem;
+}
+
+.detail-header {
+  max-width: 760px;
+  margin-bottom: 64px;
+}
+
+.detail-header h1 {
+  margin: 24px 0 8px;
+  font-size: clamp(2.4rem, 6vw, 4.8rem);
+  line-height: 1;
+  letter-spacing: -0.04em;
+}
+
+.detail-section {
+  max-width: 800px;
+  margin-bottom: 52px;
+}
+
+.detail-section h2 {
+  margin-bottom: 12px;
+  font-size: 1.1rem;
+}
+
+.detail-section p {
+  margin-top: 0;
+}
+
+.detail-section ul {
+  padding-left: 20px;
+}
+
+@media screen and (max-width: 640px) {
+  body {
+    padding: 44px 20px;
+  }
+
+  .site-header {
+    margin-bottom: 64px;
+  }
+
+  .site-footer {
+    margin-top: 72px;
+  }
+}
