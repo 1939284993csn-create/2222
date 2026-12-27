@@ -198,14 +198,14 @@ a {
   position: relative;
   display: grid;
   gap: 0;
-  padding: 36px 38px 40px;
-  background: #f7f7f4;
-  border-left: 3px solid #1d1d1f;
+  padding: 44px 0 56px;
+  background: transparent;
+  border-top: 1px solid #d8d8d4;
   transition: opacity 220ms ease, transform 220ms ease;
 }
 
 .project-card--right {
-  border-left-color: #777773;
+  border-left: 0;
 }
 
 .project-card.is-hidden {
@@ -347,7 +347,7 @@ a {
   }
 
   .project-card {
-    padding: 28px 22px 32px;
+    padding: 34px 0 42px;
   }
 
   .site-footer {
