@@ -4,34 +4,49 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="description" content="Chen Shanna — Creative Technology and Embodied Interaction">
-    <title>Chen Shanna — Creative Technology &amp; Embodied Interaction</title>
+    <title>Chen Shanna 陈姗娜 — Creative Technology &amp; Embodied Interaction</title>
     <link rel="stylesheet" href="portfolio.css">
   </head>
   <body>
-    <header class="site-header reveal">
+    <header class="site-header reveal reveal-up">
       <p class="site-label">Technical Portfolio</p>
-      <h1 class="site-name">CHEN SHANNA</h1>
+      <h1 class="site-name">
+        <span>CHEN SHANNA</span>
+        <span class="site-name-cn">陈姗娜</span>
+      </h1>
       <p class="site-role">创意技术与具身交互</p>
       <p class="site-bio">我通过沉浸式 VR、物理计算与创意编码设计具身交互体验，关注身体感知、感官反馈与情绪体验。</p>
       <a class="site-email" href="mailto:csn63700@163.com">csn63700@163.com</a>
+      <p class="scroll-cue">Scroll To Explore ↓</p>
     </header>
 
     <main>
       <section class="projects-section" aria-labelledby="projects-title">
-        <div class="section-heading reveal">
+        <div class="section-heading reveal reveal-left">
           <p class="section-index">01</p>
-          <h2 id="projects-title" class="section-title">Selected Projects</h2>
+          <div>
+            <h2 id="projects-title" class="section-title">Selected Projects</h2>
+            <p class="section-note">按技术方向浏览项目</p>
+          </div>
         </div>
 
-        <nav class="project-filters reveal" aria-label="项目分类">
-          <button class="filter-button is-active" type="button" data-filter="all">All</button>
-          <button class="filter-button" type="button" data-filter="xr">XR / VR</button>
-          <button class="filter-button" type="button" data-filter="physical">Physical Computing</button>
-          <button class="filter-button" type="button" data-filter="creative">Creative Coding</button>
+        <nav class="project-filters reveal reveal-up" aria-label="项目分类">
+          <button class="filter-button is-active" type="button" data-filter="all">
+            <span>All Projects</span><strong>02</strong>
+          </button>
+          <button class="filter-button" type="button" data-filter="xr">
+            <span>XR / VR</span><strong>01</strong>
+          </button>
+          <button class="filter-button" type="button" data-filter="physical">
+            <span>Physical Computing</span><strong>01</strong>
+          </button>
+          <button class="filter-button" type="button" data-filter="creative">
+            <span>Creative Coding</span><strong>01</strong>
+          </button>
         </nav>
 
         <div class="projects">
-          <article class="project-card reveal" data-category="xr">
+          <article class="project-card project-card--left reveal reveal-left" data-category="xr">
             <p class="project-kicker">01 / XR &amp; VR</p>
             <h3>Where Is My Brain?</h3>
             <p class="project-year">Immersive VR Interaction · 2026</p>
@@ -54,7 +69,7 @@
             <a class="project-link" href="where-is-my-brain.html">查看项目详情 →</a>
           </article>
 
-          <article class="project-card reveal" data-category="physical creative">
+          <article class="project-card project-card--right reveal reveal-right" data-category="physical creative">
             <p class="project-kicker">02 / Physical Computing &amp; Creative Coding</p>
             <h3>Before You Are Defined</h3>
             <p class="project-year">Web-to-Hardware Interaction · 2026</p>
@@ -80,7 +95,7 @@
       </section>
     </main>
 
-    <footer class="site-footer reveal">
+    <footer class="site-footer reveal reveal-up">
       <a href="mailto:csn63700@163.com">csn63700@163.com</a>
     </footer>
 
