@@ -3,40 +3,73 @@
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Before You Are Defined — Web-to-Hardware Interaction by Chen Shanna">
     <title>Before You Are Defined — Chen Shanna</title>
     <link rel="stylesheet" href="portfolio.css">
   </head>
   <body>
     <header class="detail-header">
       <a href="index.html">← 返回首页</a>
+      <p class="project-kicker">02 / Physical Computing &amp; Creative Coding</p>
       <h1>Before You Are Defined</h1>
       <p>物理计算与具身交互实验 · 2026</p>
     </header>
 
     <main>
       <section class="detail-section">
-        <h2>项目目的</h2>
-        <p>探索网页界面事件与实体机械动作之间的转换关系，将数字交互转化为可观察、可反馈的机械运动，并进一步尝试通过摄像头输入建立人与机械系统之间的交互联系。</p>
+        <h2>项目目的 / Project Objective</h2>
+        <p>探索网页界面事件与实体机械动作之间的转换关系，将数字交互转化为可观察、可反馈的机械运动，并进一步讨论身份标签、社会标准与自我定义之间的关系。</p>
       </section>
 
       <section class="detail-section">
-        <h2>技术实现</h2>
-        <p>以 Arduino UNO 为控制核心，建立网页端与 Arduino 之间的 USB 串口通信，将网页事件映射为机械手运动指令；同时开展摄像头人体轮廓识别实验，完成从网页事件到实体机械动作的交互原型。</p>
+        <h2>系统架构 / System Architecture</h2>
+        <p>Web Interface → Interactive Event → USB Serial Communication → Arduino UNO → Servo Control → Mechanical Hand Movement</p>
+        <p>网页作为交互入口，用户在页面中触发事件后，系统通过 USB 串口向 Arduino UNO 发送控制指令。Arduino 接收并解析指令，驱动机械手中的舵机完成姿态变化。</p>
       </section>
 
       <section class="detail-section">
-        <h2>技术关键词</h2>
-        <p class="keywords">Arduino UNO · USB Serial · Web-to-Hardware Control · Physical Computing · Mechanical Control · Camera Interaction · Event Mapping · Hardware Prototyping</p>
+        <h2>技术实现 / Technical Implementation</h2>
+        <p>项目以 Arduino UNO 为控制核心，建立网页端与硬件之间的 USB 串口通信。机械手通过舵机实现上下运动与旋转控制，将网页中的交互事件转译为实际的机械反馈。现有演示视频展示了机械手在控制环境下发生姿态和方向变化的过程。</p>
       </section>
 
       <section class="detail-section">
-        <h2>摄像头交互实验</h2>
-        <p><a href="camera-trails.html">打开 Camera Trails 实验页面</a></p>
+        <h2>网页交互与观众测试 / Web Interaction &amp; Audience Testing</h2>
+        <p>项目包含一个完整的网页交互演示，网页承担数字交互入口和控制事件触发的功能。展示期间约有 5 位观众参与网页试玩。现有机械手视频主要记录硬件运行过程，未包含完整的观众测试画面。</p>
       </section>
 
       <section class="detail-section">
-        <h2>工程与技术文档</h2>
-        <p><a href="https://github.com/1939284993csn-create/2222">查看 GitHub 项目仓库</a></p>
+        <h2>摄像头交互实验 / Camera Interaction Experiment</h2>
+        <p>项目同时开展了人体轮廓识别实验，将摄像头输入转化为文字和图像构成，用于探索人体形态、身份信息与数字视觉反馈之间的关系。</p>
+        <p><a href="camera-trails.html">打开 Camera Trails 实验页面 →</a></p>
+      </section>
+
+      <section class="detail-section">
+        <h2>个人贡献 / Personal Contribution</h2>
+        <ul>
+          <li>网页交互事件设计与控制逻辑搭建；</li>
+          <li>USB 串口通信连接；</li>
+          <li>Arduino UNO 控制程序与舵机调试；</li>
+          <li>机械手硬件组装与系统接线；</li>
+          <li>网页、控制板与机械结构的系统集成；</li>
+          <li>运行测试与动作调整。</li>
+        </ul>
+        <p>AI 主要用于代码辅助与问题排查；技术路线选择、硬件组装、参数调整、系统集成与测试由我完成。</p>
+      </section>
+
+      <section class="detail-section">
+        <h2>当前成果与局限 / Outcome &amp; Limitations</h2>
+        <p>项目已经实现从网页事件到实体机械运动的基本控制链路，并完成了可运行的网页演示、Arduino 控制和机械手运动原型。</p>
+        <p>当前材料主要证明网页控制与机械运动的基本联动，尚未完整展示所有网页事件、串口指令与舵机状态之间的逐一对应关系。摄像头人体轮廓识别属于同一项目中的独立实验模块。</p>
+      </section>
+
+      <section class="detail-section">
+        <h2>技术关键词 / Keywords</h2>
+        <p class="keywords">Arduino UNO · USB Serial Communication · Web-to-Hardware Control · Servo Control · Physical Computing · Mechanical Hand · Camera Interaction · Event Mapping · Hardware Prototyping</p>
+      </section>
+
+      <section class="detail-section">
+        <h2>工程与技术文档 / Project Files</h2>
+        <p><a href="https://github.com/1939284993csn-create/2222">查看 GitHub 项目仓库 →</a></p>
       </section>
     </main>
 
