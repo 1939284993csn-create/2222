@@ -1,0 +1,3972 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Identity Shifting - Unified Grid Face & Body</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/p5.js/1.9.0/p5.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js" crossorigin="anonymous"></script>
+<script src="https://cdn.jsdelivr.net/npm/@mediapipe/holistic/holistic.js" crossorigin="anonymous"></script>
+<script src="qrcode-generator.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Nothing+You+Could+Do&display=swap" rel="stylesheet">
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { 
+    background: #000; 
+    display: flex; justify-content: center; align-items: center; 
+    min-height: 100vh; overflow: hidden; cursor: default; 
+  }
+  canvas { display: block; image-rendering: pixelated; }
+  
+  .ui-overlay { 
+    position: absolute; top: 0; left: 0; width: 100%; height: 100%; 
+    display: flex; justify-content: center; align-items: center; 
+    pointer-events: none; z-index: 10; 
+  }
+  .ui-center { 
+    display: flex; flex-direction: column; align-items: center; gap: 30px; 
+    pointer-events: auto; 
+  }
+  .hidden { display: none !important; }
+  .ui-soft-in {
+    animation: uiSoftIn 0.72s ease-out both;
+  }
+
+  @keyframes uiSoftIn {
+    from { opacity: 0; transform: translateY(8px); filter: blur(2px); }
+    to { opacity: 1; transform: translateY(0); filter: blur(0); }
+  }
+
+  @keyframes tremble {
+    0%, 100% { transform: translate(0, 0) rotate(0deg); }
+    10% { transform: translate(-1px, 1px) rotate(-0.3deg); }
+    30% { transform: translate(1px, -1px) rotate(0.3deg); }
+    50% { transform: translate(-1px, 0px) rotate(-0.2deg); }
+  }
+
+  input[type="text"] {
+    font-family: 'Nothing You Could Do', cursive;
+    font-size: 36px; padding: 14px 24px;
+    border: 1px solid rgba(255,255,255,0.15); 
+    border-bottom: 2px solid rgba(255,255,255,0.4);
+    background: rgba(0,0,0,0.7); color: #e8e0d8; 
+    text-align: center; outline: none; min-width: 400px;
+    letter-spacing: 3px; animation: tremble 0.15s infinite;
+  }
+  input[type="text"]:focus { border-bottom-color: rgba(180,40,40,0.7); }
+
+  .btn {
+    font-family: 'Nothing You Could Do', cursive;
+    font-size: 26px; padding: 12px 60px;
+    border: 1px solid rgba(255,255,255,0.2); 
+    background: rgba(0,0,0,0.6); color: #d4ccc4;
+    cursor: pointer; letter-spacing: 3px; transition: all 0.3s;
+    animation: tremble 0.2s infinite;
+  }
+  .btn:hover { background: rgba(120,20,20,0.4); border-color: rgba(180,40,40,0.5); color: #fff; }
+  .btn:active { transform: scale(0.97); }
+  .btn:disabled { opacity: 0.35; cursor: default; }
+  .btn.is-busy { opacity: 0.45; cursor: wait; }
+  .btn.is-ready { border-color: rgba(235, 210, 205, 0.46); color: #f4ece8; }
+  .btn-row { display: flex; gap: 40px; }
+  .entry-question {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    font-family: 'Nothing You Could Do', "Kaiti SC", "Songti SC", serif;
+    color: #e8e0d8;
+    text-align: center;
+    text-shadow: 2px 2px 0 rgba(150, 25, 25, 0.45);
+    animation: tremble 0.18s infinite;
+  }
+  .entry-question .zh {
+    font-family: "Kaiti SC", "Songti SC", serif;
+    font-size: 34px;
+    letter-spacing: 4px;
+  }
+  .entry-question .en {
+    font-family: 'Nothing You Could Do', cursive;
+    font-size: 28px;
+    letter-spacing: 2px;
+    opacity: 0.78;
+  }
+  .ui-top-right {
+    position: absolute;
+    top: 34px;
+    right: 44px;
+  }
+  .ui-top-right .btn {
+    font-size: 20px;
+    padding: 10px 34px;
+  }
+
+  .input_video { display: none; }
+  .intro-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 100;
+    background: #000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    opacity: 1;
+    transition: opacity 1.1s ease;
+  }
+  .intro-overlay.is-hidden {
+    opacity: 0;
+    pointer-events: none;
+  }
+  .intro-video {
+    width: 100vw;
+    height: 100vh;
+    object-fit: contain;
+    background: #000;
+    image-rendering: auto;
+    transform: translateZ(0);
+  }
+  .intro-skip {
+    position: fixed;
+    right: 24px;
+    bottom: 22px;
+    z-index: 101;
+    padding: 8px 14px;
+    border: 1px solid rgba(255,255,255,0.35);
+    background: rgba(0,0,0,0.55);
+    color: rgba(255,255,255,0.82);
+    font-family: "Courier New", monospace;
+    font-size: 12px;
+    letter-spacing: 2px;
+    cursor: pointer;
+  }
+  .intro-skip:hover {
+    border-color: rgba(180,40,40,0.75);
+    color: #fff;
+  }
+  .intro-sound {
+    position: fixed;
+    left: 24px;
+    bottom: 22px;
+    z-index: 101;
+    padding: 8px 14px;
+    border: 1px solid rgba(180,40,40,0.62);
+    background: rgba(70,0,0,0.72);
+    color: rgba(255,235,235,0.9);
+    font-family: "Courier New", monospace;
+    font-size: 12px;
+    letter-spacing: 2px;
+    cursor: pointer;
+    text-shadow: 1px 1px 0 rgba(0,0,0,0.8);
+    transition: opacity 0.35s ease;
+  }
+  .intro-sound:hover {
+    border-color: rgba(255,255,255,0.72);
+    color: #fff;
+  }
+  .intro-sound.is-hidden {
+    opacity: 0;
+    pointer-events: none;
+  }
+  .remote-entry {
+    position: fixed;
+    inset: 0;
+    z-index: 90;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    background:
+      radial-gradient(circle at center, rgba(55, 0, 0, 0.34), rgba(0, 0, 0, 1) 60%),
+      #000;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 1.6s ease;
+  }
+  .remote-entry.is-visible {
+    display: flex;
+    opacity: 1;
+    pointer-events: auto;
+  }
+  .remote-entry-panel {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 24px;
+    color: #f3ece8;
+    font-family: "Courier New", monospace;
+    text-align: center;
+    text-shadow: 2px 2px 0 rgba(150, 25, 25, 0.42);
+  }
+  .remote-entry-title {
+    font-size: 22px;
+    letter-spacing: 2px;
+    line-height: 1.6;
+  }
+  .remote-entry-title .zh {
+    display: block;
+    color: rgba(235, 210, 205, 0.76);
+    font-size: 18px;
+  }
+  .remote-qr {
+    position: relative;
+    isolation: isolate;
+    width: min(46vw, 430px);
+    height: min(46vw, 430px);
+    padding: clamp(10px, 1.4vw, 16px);
+    background: #fff;
+    box-shadow:
+      0 0 0 1px rgba(255,255,255,0.9),
+      0 0 34px rgba(180, 30, 30, 0.36);
+  }
+  .remote-qr::before,
+  .remote-qr::after {
+    content: "";
+    position: absolute;
+    pointer-events: none;
+    z-index: -1;
+  }
+  .remote-qr::before {
+    inset: -16px;
+    border: 1px solid rgba(180, 35, 35, 0.42);
+    box-shadow: 0 0 42px rgba(180, 30, 30, 0.28);
+    animation: tremble 0.18s infinite;
+  }
+  .remote-qr::after {
+    inset: -24px;
+    background:
+      repeating-linear-gradient(0deg, rgba(180,30,30,0.12) 0 1px, transparent 1px 7px),
+      repeating-linear-gradient(90deg, rgba(255,255,255,0.06) 0 1px, transparent 1px 11px);
+    mix-blend-mode: screen;
+    opacity: 0.35;
+    animation: tremble 0.24s infinite reverse;
+  }
+  .remote-qr svg {
+    position: relative;
+    z-index: 1;
+    width: 100%;
+    height: 100%;
+    display: block;
+    background: #fff;
+    shape-rendering: crispEdges;
+  }
+  .remote-entry-url {
+    max-width: 82vw;
+    padding: 10px 16px;
+    border: 1px solid rgba(255,255,255,0.18);
+    background: rgba(0,0,0,0.42);
+    color: rgba(255,255,255,0.78);
+    font-size: 16px;
+    letter-spacing: 1px;
+    overflow-wrap: anywhere;
+  }
+  .remote-entry-waiting {
+    color: rgba(210, 70, 70, 0.85);
+    font-size: 13px;
+    letter-spacing: 3px;
+  }
+  .remote-keyboard-btn {
+    min-width: min(56vw, 420px);
+    padding: 12px 22px;
+    border: 1px solid rgba(255,255,255,0.28);
+    background: rgba(0,0,0,0.42);
+    color: rgba(245,235,232,0.86);
+    font-family: "Nothing You Could Do", "Kaiti SC", "KaiTi", cursive;
+    font-size: 28px;
+    letter-spacing: 3px;
+    cursor: pointer;
+    text-shadow: 2px 2px 0 rgba(160, 25, 25, 0.45);
+    transition: border-color 0.25s ease, background 0.25s ease, color 0.25s ease;
+    animation: tremble 0.22s infinite;
+  }
+  .remote-keyboard-btn span {
+    display: block;
+    margin-top: 5px;
+    color: rgba(220, 105, 105, 0.78);
+    font-family: "Courier New", monospace;
+    font-size: 12px;
+    letter-spacing: 2px;
+  }
+  .remote-keyboard-btn:hover {
+    border-color: rgba(180,40,40,0.68);
+    background: rgba(90,10,10,0.34);
+    color: #fff;
+  }
+  .ai-portrait-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 32;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    pointer-events: none;
+  }
+  .ai-portrait-overlay.is-visible {
+    display: flex;
+  }
+  .ai-portrait-panel {
+    width: min(58vw, 540px);
+    min-height: min(58vw, 540px);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 18px;
+    border: 1px solid rgba(255,255,255,0.18);
+    background: rgba(0,0,0,0.76);
+    box-shadow: 0 0 38px rgba(150, 20, 20, 0.28);
+    padding: 22px;
+    color: rgba(255,245,245,0.92);
+    font-family: "Courier New", monospace;
+    text-align: center;
+  }
+  .ai-portrait-status {
+    font-size: 14px;
+    line-height: 1.7;
+    letter-spacing: 1px;
+    text-shadow: 2px 2px 0 rgba(160,30,30,0.45);
+  }
+  .ai-portrait-image {
+    display: none;
+    width: 100%;
+    max-width: 460px;
+    aspect-ratio: 1 / 1;
+    object-fit: cover;
+    border: 1px solid rgba(255,255,255,0.24);
+    filter: contrast(1.04) saturate(0.92);
+  }
+  .ai-portrait-image.is-visible {
+    display: block;
+  }
+</style>
+</head>
+<body>
+
+<video class="input_video" autoplay playsinline></video>
+
+<div class="intro-overlay" id="introOverlay">
+  <video class="intro-video" id="introVideo" autoplay muted playsinline preload="auto">
+    <source src="identity-intro.mov" type="video/quicktime">
+    <source src="identity-intro.m4v" type="video/mp4">
+  </video>
+  <button class="intro-sound" id="introSoundBtn" type="button">Sound / 开启声音</button>
+  <button class="intro-skip" id="introSkipBtn">Skip / Enter</button>
+</div>
+
+<div class="remote-entry" id="remoteEntry">
+  <div class="remote-entry-panel">
+    <div class="remote-entry-title">
+      Scan to enter a word.
+      <span class="zh">扫码输入你的词</span>
+    </div>
+    <div class="remote-qr" id="remoteQr"></div>
+    <div class="remote-entry-waiting">WAITING FOR PHONE INPUT</div>
+    <button class="remote-keyboard-btn" id="keyboardStartBtn" type="button">
+      Keyboard Start
+      <span>键盘输入 / Press K</span>
+    </button>
+    <div class="remote-entry-url" id="remoteUrl"></div>
+  </div>
+</div>
+
+<div class="ai-portrait-overlay" id="aiPortraitOverlay">
+  <div class="ai-portrait-panel">
+    <div class="ai-portrait-status" id="aiPortraitStatus">系统正在根据社会定义生成你的肖像……</div>
+    <img class="ai-portrait-image" id="aiPortraitImage" alt="Generated identity portrait">
+  </div>
+</div>
+
+<div class="ui-overlay" id="uiOverlay">
+  <div class="ui-center" id="stage1UI">
+    <div class="entry-question">
+      <div class="en">What word do you use to name yourself?</div>
+      <div class="zh">你会用什么词命名自己？</div>
+    </div>
+    <input type="text" id="wordInput" placeholder="/" maxlength="20" autocomplete="off">
+    <button class="btn" id="submitBtn">Submit</button>
+  </div>
+  <div class="ui-center hidden" id="stage4UI">
+    <div class="btn-row">
+      <button class="btn" id="acceptBtn">Accept / 接受</button>
+      <button class="btn" id="redefineBtn">Redefine / 重写</button>
+    </div>
+  </div>
+  <div class="ui-center hidden" id="stage5UI">
+    <input type="text" id="redefineInput" placeholder="/" maxlength="24">
+    <div class="btn-row">
+      <button class="btn" id="redefineSubmitBtn">Submit</button>
+      <button class="btn" id="stage5BackBtn">Back</button>
+    </div>
+  </div>
+  <div class="ui-center ui-top-right hidden" id="stage6UI">
+    <button class="btn" id="stage6BackBtn">Back</button>
+  </div>
+  <div class="ui-center ui-top-right hidden" id="stage7UI">
+    <button class="btn" id="stage7BackBtn">Back</button>
+  </div>
+</div>
+
+<script>
+let stage = 1;
+let userWord = "", redefinedWord = "";
+let timer = 0;
+
+let pixelBuffer, cameraBuffer, segmentationBuffer, presencePhotoBuffer, presenceQuestionBuffer;
+const PW = 640, PH = 480; 
+const SCALE = 2;
+const IMAGE_WORKER_URL = "https://jolly-meadow-3561.1939284993csn.workers.dev";
+const IMAGE_REQUEST_TIMEOUT_MS = 15000;
+const ENABLE_REMOTE_IMAGE_GENERATION = false;
+
+let faceLandmarks = null;
+let poseLandmarks = null;
+let leftHandLandmarks = null;
+let rightHandLandmarks = null;
+let segmentationMask = null;
+let isAiReady = false;
+let cameraStarted = false;
+let processingFrame = false;
+let renderError = "";
+let stage5UiShown = false;
+let cameraErrorAt = -9999;
+let presenceStartTime = 0;
+let presenceParticles = [];
+let presenceWord = "";
+let presenceTargets = [];
+let presenceReady = false;
+let presenceQuestionTargets = [];
+let presenceQuestionReady = false;
+let silhouetteThreshold = 70;
+let silhouetteInvert = false;
+let transitionStartedAt = 0;
+let transitionFromStage = 1;
+const TRANSITION_DURATION = 680;
+let redefineTransitionWord = "";
+let redefineTransitionStart = 0;
+const REDEFINE_TRANSITION_DURATION = 2400;
+const DEFAULT_BODY_DENSITY = 100;
+let introActive = true;
+let introCompleted = false;
+let remoteInputEnabled = false;
+let remoteInputConfig = null;
+let remoteLastCommandId = 0;
+let remotePollTimer = null;
+let audioCtx = null;
+let audioMaster = null;
+let audioStarted = false;
+let audioSilentUntil = 0;
+let humGain = null;
+let noiseGain = null;
+let processingGain = null;
+let whisperNoiseGain = null;
+let breathGain = null;
+let heartbeatLoopId = null;
+let processingLoopId = null;
+let whisperLoopId = null;
+let systemNoiseSource = null;
+let introSoundStarted = false;
+let introSoundGain = null;
+let introDroneOscillators = [];
+let introNoiseSource = null;
+let introScanLoopId = null;
+let introGlitchLoopId = null;
+const WHISPER_WORDS = ["useful", "ranked", "replaceable", "obedient", "evaluated", "standardised", "有用", "被排名", "可替代", "听话", "被评估", "标准化"];
+
+const FLOATING_LABEL_COUNT = 9;
+const FLOATING_LANGUAGE_TARGETS = { en: 5, zh: 3, other: 1 };
+const DEFAULT_LABELS = ["NAMED", "SEEN", "DESCRIBED", "STUDIED", "MEASURED", "FELT", "REMEMBERED", "NORMAL", "STRANGE", "VISIBLE", "可见", "被命名", "被描述", "被理解", "VISIBLE", "NOMBRADO"];
+const DISPLAY_OTHER_LANGUAGE_LABELS = [
+  "Famiglia", "Autonome", "Indépendante", "Calor familiar", "Fuerte", "Lavoratore", "Trabajador", "Artista", "Amiga",
+  "AROHA", "SISU", "KAPWA", "AYLLU", "NOMBRE", "VĀRDS", "SÕNA", "PANGALAN", "ASKATASUNA"
+];
+const OTHER_LANGUAGE_MARKERS = [
+  "italy:", "france:", "spain:", "famiglia", "maternita", "figlio", "lavoratore", "moglie", "artista",
+  "autonome", "independante", "limites", "mere", "pere", "partenaire", "ami", "calor", "mujercita", "fuerte",
+  "trabajador", "esposa", "nino", "amiga", "amigo", "famille", "nombre", "nom", "jina", "ingoa", "pangalang",
+  "pangalán", "pangalang", "pangal", "izen", "vards", "sona", "neno", "hua", "kupu", "salita", "hitz", "suti",
+  "aroha", "sisu", "uhuru", "mana", "kusi", "ire", "lakás", "cahaya", "libre", "vivo", "claro", "dulce",
+  "bon", "lumiere", "uzima", "askatasuna", "binti", "tamahine", "anak", "wawa", "wase", "ikasle", "msanii",
+  "wira", "kapwa", "ayllu", "miedo", "sombra", "herida", "peur", "vide", "dukkha", "takut", "luka",
+  "gato", "gata", "neko", "misterio", "pusa", "paka", "ngeru", "ologbo", "misi", "katu", "mbwa", "kuri",
+  "kelb", "asu", "txakur", "ayam", "ndegé", "ndege", "manu", "txori", "pishqu", "ibon", "cielo", "jaula",
+  "llorar", "lagrima", "lágrima", "pleurer", "kulia", "tangi", "iyak", "negar", "waqay", "ekun", "nudo",
+  "ansiedad", "cansado", "sensible", "soledad", "conejo", "lapin", "pez", "poisson", "mariposa", "papillon",
+  "manzana", "pomme", "libro", "papel", "carta", "espejo", "mascara", "máscara", "luz", "estrella", "luna"
+];
+const PRESENCE_COLOR_PALETTE = [
+  [255, 92, 132],
+  [255, 185, 74],
+  [78, 218, 255],
+  [134, 112, 255],
+  [88, 248, 176],
+  [255, 118, 226]
+];
+const QUESTION_COLOR_PALETTE = [
+  [249, 224, 91],
+  [118, 211, 132],
+  [70, 196, 184],
+  [60, 169, 210],
+  [244, 123, 58],
+  [255, 239, 170]
+];
+const POSITIVE_BALANCE_LABELS = [
+  "自由", "温柔", "UHURU", "MANA", "清醒", "AROHA", "SISU", "KUSI", "生长", "IRE", "LAKAS", "明亮",
+  "敏锐", "勇敢", "丰盛", "被看见", "被理解", "完整", "好奇", "灵动", "安稳", "松弛", "有力",
+  "FREE", "BRAVE", "TENDER", "ALIVE", "CLEAR", "RESILIENT", "VISIBLE", "WHOLE", "GENTLE", "RADIANT", "CAHAYA",
+  "LIBRE", "VIVO", "CLARO", "DULCE", "BON", "LUMIÈRE", "UZIMA", "ASKATASUNA"
+];
+const NEGATIVE_BALANCE_LABELS = [
+  "压抑", "规训", "脆弱", "焦虑", "被评判", "被凝视", "孤立", "失控", "沉重", "噪声", "裂缝", "束缚",
+  "CONTROLLED", "JUDGED", "FRAGILE", "ANXIOUS", "REPLACEABLE", "UNSTABLE", "VISIBLE", "BURDEN",
+  "MIEDO", "CONTROL", "SOMBRA", "HERIDA", "PEUR", "VIDE", "DUKKHA", "TAKUT", "LUKA"
+];
+const IDENTITY_SMALL_LANGUAGE_LABELS = [
+  "BINTI", "TAMAHINE", "ANAK", "WAWÁ", "WASE", "IKASLE", "MSANII", "WIRA", "KAPWA", "AYLLU"
+];
+const GENERIC_SMALL_LANGUAGE_LABELS = [
+  "NENO", "HUA", "KUPU", "SALITA", "HITZ", "SUTI", "VĀRDS", "SÕNA"
+];
+const NAME_SMALL_LANGUAGE_LABELS = [
+  "NOMBRE", "NOM", "JINA", "INGOA", "PANGALAN", "IZEN", "VĀRDS", "SÕNA", "MING"
+];
+const CHINESE_SURNAME_STARTS = "赵钱孙李周吴郑王冯陈褚卫蒋沈韩杨朱秦尤许何吕施张孔曹严华金魏陶姜谢邹喻柏水窦章云苏潘葛奚范彭郎鲁韦昌马苗凤花方俞任袁柳鲍史唐费廉岑薛雷贺倪汤滕殷罗毕郝邬安常乐于时傅皮卞齐康伍余元卜顾孟平黄和穆萧尹姚邵湛汪祁毛禹狄米贝明臧计伏成戴谈宋庞熊纪舒屈项祝董梁杜阮蓝闵席季麻强贾路娄危江童颜郭梅盛林刁钟徐邱骆高夏蔡田胡凌霍虞万支柯昝管卢莫经房裘缪干解应宗丁宣贲邓郁单杭洪包诸左石崔吉龚程邢滑裴陆荣翁荀羊於惠甄曲家封芮羿储靳汲邴糜松井段富巫乌焦巴弓牧隗山谷车侯宓蓬全郗班仰秋仲伊宫宁仇栾暴甘斜厉戎祖武符刘景詹束龙叶幸司韶郜黎蓟薄印宿白怀蒲台从鄂索咸籍赖卓蔺屠蒙池乔阴胥能苍闻莘党翟谭贡劳逄姬申扶堵冉桑桂濮牛寿通边扈燕冀浦尚农温庄晏柴瞿阎连习容向古易慎戈廖庾终暨居衡步都耿满弘匡国文寇广禄阙东欧殳沃利蔚越夔隆师巩厍聂晁勾敖融冷訾辛阚那简饶空曾毋沙乜养鞠须丰巢关蒯相查后荆红游竺权逯盖益桓公";
+const CHINESE_COMPOUND_SURNAMES = ["欧阳", "司马", "上官", "诸葛", "东方", "尉迟", "公孙", "慕容", "令狐", "司徒", "司空", "夏侯", "南宫", "宇文", "长孙", "皇甫"];
+const COMMON_NON_NAME_WORDS = new Set([
+  "i", "me", "myself", "self", "person", "people", "human", "identity", "free", "freedom", "love", "hate", "hope", "dream", "memory", "time",
+  "cat", "dog", "bird", "flower", "stone", "cloud", "tree", "water", "fire", "moon", "rain", "river", "ghost", "shadow",
+  "sad", "anxious", "tired", "angry", "sensitive", "afraid", "fear", "cry", "lonely", "nervous", "fragile", "overwhelmed",
+  "student", "daughter", "son", "artist", "friend", "child", "kid", "baby", "worker", "employee", "mother", "father", "girl", "boy", "woman", "man", "teacher", "designer",
+  "rabbit", "fish", "butterfly", "apple", "book", "paper", "letter", "mirror", "mask", "face", "body", "skin", "hand", "eye", "mouth", "light", "star", "sun"
+]);
+const SOCIAL_NORM_PROFILES = [
+  {
+    keys: ["daughter", "女儿", "girl", "女孩", "女生"],
+    labels: ["孝顺", "乖巧", "听话", "内向", "安静", "懂事", "温顺", "体贴", "顾家", "端庄", "纯洁", "礼貌", "节制", "依赖", "顺从", "FILIAL", "OBEDIENT", "QUIET", "GOOD GIRL", "MODEST"]
+  },
+  {
+    keys: ["son", "儿子", "boy", "男孩", "男生"],
+    labels: ["争气", "坚强", "有出息", "承担", "理性", "勇敢", "沉稳", "成功", "保护者", "不哭", "独立", "竞争", "优秀", "MANLY", "STRONG", "AMBITIOUS", "PROVIDER"]
+  },
+  {
+    keys: ["mother", "妈妈", "母亲", "mom"],
+    labels: ["无私", "奉献", "温柔", "牺牲", "耐心", "包容", "照顾", "稳定", "贤惠", "辛苦", "可靠", "MOTHERLY", "CARING", "SELFLESS", "SACRIFICIAL"]
+  },
+  {
+    keys: ["father", "爸爸", "父亲", "dad"],
+    labels: ["权威", "负责", "沉默", "支撑", "赚钱", "强大", "严肃", "理性", "保护", "顶梁柱", "AUTHORITY", "PROVIDER", "DISCIPLINED"]
+  },
+  {
+    keys: ["wife", "妻子", "太太", "老婆"],
+    labels: ["贤惠", "温柔", "体面", "忠诚", "顾家", "支持", "漂亮", "包容", "安分", "照顾", "端庄", "FAITHFUL", "PLEASING", "DOMESTIC"]
+  },
+  {
+    keys: ["woman", "女性", "女人", "female"],
+    labels: ["漂亮", "年轻", "温柔", "瘦", "安静", "得体", "可爱", "体面", "顺从", "被凝视", "纯洁", "贤惠", "BEAUTIFUL", "SOFT", "DESIRABLE"]
+  },
+  {
+    keys: ["student", "学生", "learner"],
+    labels: ["优秀", "努力", "排名", "听话", "标准答案", "高分", "自律", "专注", "规矩", "可塑", "COMPETITIVE", "TESTED", "RANKED"]
+  },
+  {
+    keys: ["worker", "employee", "打工人", "员工", "职员"],
+    labels: ["高效", "稳定", "可替代", "绩效", "服从", "加班", "专业", "靠谱", "准时", "产出", "USEFUL", "PRODUCTIVE", "REPLACEABLE", "COMPLIANT"]
+  },
+  {
+    keys: ["artist", "艺术家", "creator", "创作者"],
+    labels: ["独特", "天赋", "敏感", "自由", "不稳定", "真诚", "表达", "实验", "脆弱", "被消费", "ORIGINAL", "TALENTED", "UNSTABLE"]
+  }
+];
+const EXTRA_SOCIAL_NORM_PROFILES = [
+  {
+    keys: ["friend", "朋友", "好友", "best friend", "companion", "amigo", "amiga"],
+    labels: ["可靠", "好相处", "倾听", "陪伴", "忠诚", "有趣", "不麻烦", "情绪稳定", "随叫随到", "边界模糊", "FRIENDLY", "LOYAL", "AVAILABLE", "SUPPORTIVE", "AMIGO", "COMPAÑERA"],
+    smallLang: ["RAFIKI", " HOA", " KAIBIGAN", "LAGUN", "SAHABAT"]
+  },
+  {
+    keys: ["child", "kid", "baby", "children", "小孩", "孩子", "儿童", "宝宝", "婴儿", "niño", "niña"],
+    labels: ["天真", "可爱", "需要保护", "被照顾", "未完成", "依赖", "柔软", "吵闹", "成长中", "被期待", "INNOCENT", "CUTE", "DEPENDENT", "GROWING", "NIÑO", "NIÑA"],
+    smallLang: ["ANAK", "TAMAITI", "BATA", "WAWÁ", "MTOTO"]
+  },
+  {
+    keys: ["teacher", "老师", "教师", "导师", "professor", "profesora", "maestra"],
+    labels: ["正确", "耐心", "权威", "清晰", "负责", "标准答案", "管理课堂", "被尊重", "被消耗", "KNOWLEDGEABLE", "PATIENT", "AUTHORITY", "MAESTRA"],
+    smallLang: ["MWALIMU", "GURU", "IRAKASLE", "MAESTRO"]
+  },
+  {
+    keys: ["designer", "设计师", "设计", "design", "creator", "maker"],
+    labels: ["审美", "功能", "用户", "迭代", "提案", "加班", "精致", "可修改", "被甲方读取", "CREATIVE", "FUNCTIONAL", "ITERATIVE", "BRIEFED"],
+    smallLang: ["MUNDI", "BUNI", "DISENYO", "DISEÑO"]
+  },
+  {
+    keys: ["queer", "gay", "lesbian", "trans", "nonbinary", "酷儿", "同性恋", "跨性别", "非二元"],
+    labels: ["被命名", "被误读", "骄傲", "隐身", "出柜", "边界", "身体", "亲密", "选择的家", "PRIDE", "VISIBLE", "MISREAD", "CHOSEN FAMILY"],
+    smallLang: ["PRIDE", "KAPWA", "AROHA", "ASKATASUNA"]
+  }
+];
+const GENERAL_WORD_PROFILES = [
+  {
+    keys: ["cat", "cats", "kitten", "kitty", "猫", "小猫", "gato", "gata", "chat", "neko"],
+    labels: ["猫", "猫科", "柔软", "敏捷", "独立", "夜行", "好奇", "警觉", "蜷缩", "爪", "胡须", "瞳孔", "捕猎", "温热", "FELINE", "SOFT", "NOCTURNAL", "INDEPENDENT", "CURIOUS", "GATO", "NEKO", "MISTERIO"],
+    smallLang: ["PUSA", "PAKA", "NGERU", "OLOGBO", "MISI", "KATU"],
+    shadow: ["抓痕", "流浪", "冷眼", "野性", "躲藏", "尖爪", "脱落的毛", "夜里发光", "SCRATCH", "STRAY", "FERAL", "ALOof", "GARRA", "NOCTURNO"]
+  },
+  {
+    keys: ["dog", "dogs", "puppy", "狗", "小狗", "perro", "chien"],
+    labels: ["狗", "忠诚", "陪伴", "嗅觉", "奔跑", "守护", "依恋", "热烈", "群居", "尾巴", "PAW", "LOYAL", "COMPANION", "PLAYFUL", "PERRO", "AMI"],
+    smallLang: ["MBWA", "KURI", "KELB", "ASU", "TXAKUR", "AYAM"],
+    shadow: ["吠叫", "等待", "牵绳", "走失", "饥饿", "BARK", "LEASH", "STRAY", "HAMBRE"]
+  },
+  {
+    keys: ["bird", "birds", "鸟", "小鸟", "ave", "pájaro", "oiseau"],
+    labels: ["鸟", "羽毛", "飞行", "迁徙", "轻盈", "天空", "鸣叫", "栖息", "自由", "FLOCK", "WING", "FLIGHT", "AVE", "CIELO"],
+    smallLang: ["NDEGE", "MANU", "TXORI", "PISHQU", "IBON", "BIRDIE"],
+    shadow: ["笼", "折翼", "惊飞", "迷航", "CAGE", "FALL", "LOST", "JAULA"]
+  },
+  {
+    keys: ["cry", "crying", "cried", "哭", "哭泣", "流泪", "眼泪", "llorar", "lágrima", "pleurer"],
+    labels: ["哭泣", "眼泪", "颤抖", "释放", "悲伤", "委屈", "潮湿", "喉咙", "脆弱", "求救", "哽咽", "泪痕", "TEAR", "GRIEF", "RELEASE", "SOB", "LLORAR", "LÁGRIMA"],
+    smallLang: ["KULIA", "TANGI", "IYAK", "NEGAR", "WAQAY", "EKUN"],
+    shadow: ["忍住", "缺氧", "红眼", "沉默", "窒息", "HOLD BACK", "SALT", "AFTERCRY", "NUDO"]
+  },
+  {
+    keys: ["happy", "joy", "smile", "laugh", "开心", "快乐", "笑", "alegría", "feliz", "joie"],
+    labels: ["快乐", "笑", "明亮", "轻盈", "上扬", "庆祝", "心跳", "靠近", "温暖", "JOY", "SMILE", "BRIGHT", "FELIZ", "ALEGRÍA", "BONHEUR"]
+  },
+  {
+    keys: ["sad", "sadness", "blue", "悲伤", "难过", "忧郁", "triste", "tristeza", "melancolía"],
+    labels: ["悲伤", "沉重", "低垂", "失落", "安静", "蓝色", "潮湿", "回声", "迟缓", "SADNESS", "HEAVY", "BLUE", "TRISTE", "MELANCOLÍA"]
+  },
+  {
+    keys: ["angry", "anger", "rage", "生气", "愤怒", "火大", "ira", "rabia", "colère"],
+    labels: ["愤怒", "燃烧", "边界", "拒绝", "冲撞", "热", "拳头", "爆裂", "不服", "ANGER", "RAGE", "FIRE", "IRA", "RABIA"]
+  },
+  {
+    keys: ["fear", "afraid", "scared", "害怕", "恐惧", "怕", "miedo", "peur"],
+    labels: ["恐惧", "警报", "收缩", "逃跑", "黑暗", "未知", "僵住", "呼吸", "阴影", "FEAR", "ALERT", "SHADOW", "MIEDO", "PEUR"]
+  },
+  {
+    keys: ["love", "爱", "喜欢", "恋", "amor", "amar", "amour"],
+    labels: ["爱", "靠近", "柔软", "渴望", "凝视", "牵引", "心", "热", "承诺", "失控", "LOVE", "DESIRE", "TENDER", "AMOR", "AMOUR"]
+  },
+  {
+    keys: ["run", "running", "walk", "dance", "move", "跑", "走", "跳舞", "移动", "correr", "bailar"],
+    labels: ["移动", "速度", "轨迹", "肌肉", "呼吸", "节奏", "转向", "奔跑", "摇摆", "MOTION", "RHYTHM", "RUN", "DANCE", "CORRER", "BAILAR"]
+  },
+  {
+    keys: ["water", "rain", "sea", "river", "水", "雨", "海", "河", "agua", "lluvia", "mar"],
+    labels: ["水", "流动", "潮湿", "反光", "深处", "漂浮", "浸没", "透明", "波纹", "WATER", "RAIN", "FLOW", "AGUA", "LLUVIA", "MAR"],
+    smallLang: ["MAJI", "WAI", "TUBIG", "OMI", "YAKU", "UR"]
+  },
+  {
+    keys: ["fire", "flame", "火", "火焰", "燃烧", "fuego", "feu"],
+    labels: ["火", "燃烧", "热", "危险", "光", "灰烬", "吞噬", "红", "跳动", "FIRE", "FLAME", "ASH", "FUEGO", "FEU"],
+    smallLang: ["MOTO", "AHI", "APOY", "INA", "NINA", "SUA"]
+  },
+  {
+    keys: ["tree", "flower", "leaf", "forest", "树", "花", "叶子", "森林", "árbol", "flor", "bosque"],
+    labels: ["植物", "生长", "根", "叶", "枝", "光合作用", "季节", "泥土", "开花", "GROWTH", "ROOT", "BLOOM", "ÁRBOL", "FLOR", "BOSQUE"],
+    smallLang: ["MTI", "RAKAU", "PUNO", "ZUHAITZ", "SACHA", "RAVINA"]
+  },
+  {
+    keys: ["phone", "computer", "screen", "camera", "手机", "电脑", "屏幕", "相机", "teléfono", "pantalla"],
+    labels: ["设备", "屏幕", "信号", "接口", "观看", "记录", "延迟", "像素", "缓存", "DEVICE", "SCREEN", "CAMERA", "SIGNAL", "TELÉFONO", "PANTALLA"],
+    smallLang: ["SIMU", "MATA", "KOMPYUTA", "TABING", "KAMERA", "ISHARA"]
+  },
+  {
+    keys: ["home", "room", "school", "city", "家", "房间", "学校", "城市", "casa", "ciudad", "escuela"],
+    labels: ["空间", "归属", "墙", "门", "路径", "规则", "地址", "记忆", "日常", "PLACE", "HOME", "CITY", "CASA", "CIUDAD", "ESCUELA"],
+    smallLang: ["KAYA", "WHARE", "BAHAY", "WASI", "ETXE", "LUNGSOD"]
+  },
+  {
+    keys: ["dream", "memory", "time", "ghost", "梦", "记忆", "时间", "幽灵", "sueño", "memoria", "tiempo"],
+    labels: ["梦", "记忆", "残影", "时间", "回放", "错位", "想象", "漂浮", "裂缝", "DREAM", "MEMORY", "TIME", "SUEÑO", "MEMORIA", "TIEMPO"],
+    smallLang: ["NDOTO", "MOEMOE", "PANAGINIP", "AMETS", "MUSQUY", "AKOKO"]
+  }
+];
+const EXTRA_GENERAL_WORD_PROFILES = [
+  {
+    keys: ["anxious", "anxiety", "nervous", "焦虑", "紧张", "不安", "ansiedad", "ansioso", "nerviosa"],
+    labels: ["焦虑", "警觉", "过度思考", "心跳", "失眠", "预演", "控制", "呼吸变浅", "胃部收紧", "ANXIOUS", "ALERT", "OVERTHINKING", "ANSIEDAD"],
+    smallLang: ["WASI", "HODARI", "TAKUT", "BALAKA"],
+    shadow: ["崩溃边缘", "无法停止", "噪声", "PANIC", "SPIRAL", "NUDO"]
+  },
+  {
+    keys: ["tired", "exhausted", "sleepy", "累", "疲惫", "困", "疲劳", "cansado", "agotada"],
+    labels: ["疲惫", "低电量", "迟缓", "睡眠", "重量", "休息", "眼皮", "停顿", "TIRENESS", "LOW BATTERY", "REST", "CANSADO"],
+    smallLang: ["UCHOVU", "NGALAY", "NEKEA", "CANSANCIO"],
+    shadow: ["透支", "麻木", "空壳", "BURNOUT", "DRAINED"]
+  },
+  {
+    keys: ["sensitive", "敏感", "玻璃心", "细腻", "sensitivo", "sensible"],
+    labels: ["敏感", "细腻", "感知", "共振", "过载", "柔软", "边界薄", "容易受伤", "SENSITIVE", "POROUS", "RESONANT", "SENSIBLE"],
+    smallLang: ["AROHA", "HISIA", "DAMÁ", "SENSO"],
+    shadow: ["过度接收", "刺痛", "撤退", "OVEREXPOSED", "RAW"]
+  },
+  {
+    keys: ["lonely", "alone", "孤独", "寂寞", "一个人", "solo", "sola", "soledad"],
+    labels: ["孤独", "回声", "空房间", "距离", "等待", "无人回应", "自言自语", "夜晚", "ALONE", "ECHO", "DISTANCE", "SOLEDAD"],
+    smallLang: ["PEKE", "SOLO", "ISANG", "BAKARRIK"],
+    shadow: ["失联", "无人看见", "静音", "UNANSWERED", "VOID"]
+  },
+  {
+    keys: ["rabbit", "bunny", "兔子", "小兔", "conejo", "lapin"],
+    labels: ["兔子", "耳朵", "跳跃", "警觉", "柔软", "洞穴", "迅速", "草地", "RABBIT", "HOP", "SOFT", "CONEJO"],
+    smallLang: ["SUNGI", "KONEHO", "LAPIN", "USAGI"],
+    shadow: ["受惊", "躲藏", "陷阱", "STARTLED", "TRAP"]
+  },
+  {
+    keys: ["fish", "鱼", "小鱼", "海鱼", "pez", "poisson"],
+    labels: ["鱼", "鳞片", "水流", "鳃", "游动", "沉默", "闪光", "群游", "FISH", "SCALE", "CURRENT", "PEZ"],
+    smallLang: ["SAMAKI", "IKA", "ISDA", "ARRAIN"],
+    shadow: ["离水", "缺氧", "网", "DROWN", "NET"]
+  },
+  {
+    keys: ["butterfly", "蝴蝶", "蝶", "mariposa", "papillon"],
+    labels: ["蝴蝶", "翅膀", "变形", "花粉", "轻", "短暂", "色彩", "破茧", "BUTTERFLY", "METAMORPHOSIS", "MARIPOSA"],
+    smallLang: ["PEPEO", "PAPILIO", "PARUPARO", "TXIMELETA"],
+    shadow: ["标本", "脆弱翅膀", "捕捉", "SPECIMEN", "PINNED"]
+  },
+  {
+    keys: ["apple", "苹果", "manzana", "pomme"],
+    labels: ["苹果", "果皮", "红", "咬痕", "种子", "甜", "圆形", "成熟", "APPLE", "SEED", "BITE", "MANZANA"],
+    smallLang: ["APORO", "MANSANAS", "SAGAR", "POMME"],
+    shadow: ["腐烂", "氧化", "禁果", "BRUISE", "ROT"]
+  },
+  {
+    keys: ["book", "paper", "letter", "书", "纸", "信", "libro", "papel", "carta"],
+    labels: ["书页", "纸", "字迹", "折痕", "阅读", "记录", "段落", "边注", "BOOK", "PAPER", "LETTER", "LIBRO"],
+    smallLang: ["KITABU", "PUKAPUKA", "AKLAT", "LIBURU"],
+    shadow: ["被归档", "涂改", "丢失页", "ARCHIVED", "ERASED"]
+  },
+  {
+    keys: ["mirror", "mask", "face", "镜子", "面具", "脸", "espejo", "máscara"],
+    labels: ["镜面", "反射", "面具", "脸", "凝视", "表情", "伪装", "裂纹", "MIRROR", "MASK", "FACE", "ESPEJO"],
+    smallLang: ["KIOO", "MATA", "SALAMIN", "AURPEGI"],
+    shadow: ["陌生的脸", "碎裂", "被看见", "DISTORTED", "REFRACTED"]
+  },
+  {
+    keys: ["light", "star", "sun", "moon", "光", "星星", "太阳", "月亮", "luz", "estrella", "sol", "luna"],
+    labels: ["光", "星", "发亮", "轨道", "夜空", "影子", "反射", "照明", "LIGHT", "STAR", "MOON", "LUZ", "LUNA"],
+    smallLang: ["MWANGA", "WĀ", "ILAW", "IZAR"],
+    shadow: ["过曝", "熄灭", "黑斑", "GLARE", "ECLIPSE"]
+  },
+  {
+    keys: ["body", "skin", "hand", "eye", "mouth", "身体", "皮肤", "手", "眼睛", "嘴", "cuerpo", "piel", "mano", "ojo"],
+    labels: ["身体", "皮肤", "触觉", "轮廓", "体温", "伤口", "手势", "目光", "BODY", "SKIN", "TOUCH", "CUERPO", "PIEL"],
+    smallLang: ["MWILI", "TINANA", "KATAWAN", "GORPUTZ"],
+    shadow: ["被凝视", "被测量", "疼痛", "GAZE", "SCANNED"]
+  }
+];
+
+const IDENTITY_LEXICON = {
+  daughter: {
+    aliases: ["daughter", "女儿", "girl", "女孩", "女生", "young woman", "姑娘"],
+    type: "human_social_identity",
+    direct: [
+      "daughter", "girl", "female child", "family role", "kinship", "home", "bloodline", "called by family",
+      "女儿", "女孩", "女生", "家庭角色", "亲属关系", "家", "血缘", "被家人称呼"
+    ],
+    dimensions: {
+      family_expectation: [
+        "孝顺", "贴心", "顾家", "小棉袄", "有爱心", "照顾家庭", "被记挂", "家庭纽带",
+        "FILIAL", "CARING", "FAMILY-BONDED", "DUTIFUL"
+      ],
+      behavior_discipline: [
+        "听话", "乖巧", "文静", "内敛", "安静", "端庄", "有教养", "节制", "温顺", "不顶嘴",
+        "OBEDIENT", "PROPER", "POLITE", "WELL-MANNERED", "MODEST", "QUIET"
+      ],
+      moral_judgment: [
+        "不检点", "疯", "白眼狼", "不懂事", "太任性", "不够体面", "被议论", "家教问题",
+        "IMPROPER", "TOO MUCH", "UNGRATEFUL", "OUT OF LINE"
+      ],
+      marriage_value: [
+        "好嫁", "有福气", "富养", "适合结婚", "被保护", "体面人家", "门当户对", "贤惠",
+        "MARRIAGEABLE", "DESIRABLE", "GOOD FAMILY", "PROTECTED"
+      ],
+      stigma: [
+        "赔钱货", "负担", "多余", "被交换", "家族资产", "没有儿子", "被比较", "被安排",
+        "BURDEN", "LIABILITY", "REPLACEABLE", "FAMILY ASSET"
+      ],
+      modern_subjectivity: [
+        "Independent", "Resilient", "Confident", "Self-reliant", "Assertive", "Ambitious", "Self-possessed",
+        "独立", "坚韧", "自信", "自主", "有边界", "自己决定"
+      ],
+      cross_cultural: [
+        "UK: Proper", "UK: Polite", "UK: Well-mannered", "Italy: Famiglia", "Italy: Maternità",
+        "France: Autonome", "France: Indépendante", "France: Limites claires",
+        "Spain: Calor familiar", "Spain: La mujercita de la casa", "Spain: Fuerte",
+        "USA: Financially independent", "USA: Self-reliant", "USA: Hardworking"
+      ]
+    }
+  },
+  son: {
+    aliases: ["son", "儿子", "boy", "男孩", "男生"],
+    type: "human_social_identity",
+    direct: ["son", "boy", "male child", "family role", "kinship", "heir", "儿子", "男孩", "男生", "家庭角色", "亲属关系", "后代"],
+    dimensions: {
+      family_expectation: ["争气", "有出息", "传宗接代", "顶梁柱", "保护家人", "给家里长脸", "被寄托", "HEIR", "PROVIDER", "FAMILY PRIDE"],
+      behavior_discipline: ["坚强", "不哭", "理性", "沉稳", "负责", "能扛事", "别软弱", "MAN UP", "STRONG", "DISCIPLINED"],
+      moral_judgment: ["没担当", "不成器", "窝囊", "失败者", "不像个男人", "太脆弱", "USELESS SON", "FAILED MAN"],
+      marriage_value: ["有房", "有车", "稳定收入", "适合成家", "门当户对", "承担彩礼", "MARRIAGEABLE", "STABLE"],
+      stigma: ["妈宝", "啃老", "废物", "被比较", "压力容器", "家族投资", "BURDEN", "UNDERPERFORMING"],
+      modern_subjectivity: ["Tender", "Vulnerable", "Self-defined", "Emotionally honest", "Gentle", "柔软", "可脆弱", "自我定义"],
+      cross_cultural: ["UK: Self-possessed", "Italy: Figlio di famiglia", "France: Autonome", "Spain: Fuerte", "USA: Ambitious", "USA: Self-made"]
+    }
+  },
+  student: {
+    aliases: ["student", "学生", "learner", "pupil", "同学"],
+    type: "human_social_identity",
+    direct: ["student", "learner", "school", "classroom", "exam", "学生", "学习者", "学校", "课堂", "考试", "同学"],
+    dimensions: {
+      family_expectation: ["别让家里失望", "争气", "有前途", "好好读书", "上岸", "被投资", "FUTURE PROMISE", "FAMILY HOPE"],
+      behavior_discipline: ["听话", "自律", "专注", "守规矩", "标准答案", "按时完成", "OBEDIENT", "DISCIPLINED", "TEST-READY"],
+      moral_judgment: ["不努力", "懒", "不专心", "退步", "不争气", "浪费机会", "UNDERACHIEVER", "UNFOCUSED"],
+      marriage_value: ["学历背景", "名校光环", "体面履历", "未来价值", "EDUCATED", "GOOD PROSPECT"],
+      stigma: ["分数机器", "排名单位", "内卷", "可塑材料", "被筛选", "被淘汰", "SCORED", "RANKED", "FILTERED"],
+      modern_subjectivity: ["Curious", "Self-paced", "Critical", "Creative", "Learning without score", "好奇", "批判", "创造"],
+      cross_cultural: ["UK: Well-rounded", "France: Réfléchi", "Spain: Estudiante aplicado", "USA: High achiever", "Italy: Responsabile"]
+    }
+  },
+  mother: {
+    aliases: ["mother", "mom", "妈妈", "母亲", "妈咪"],
+    type: "human_social_identity",
+    direct: ["mother", "mom", "parent", "caregiver", "birth", "妈妈", "母亲", "家长", "照护者", "生育"],
+    dimensions: {
+      family_expectation: ["无私", "奉献", "照顾全家", "稳定", "温柔", "会牺牲", "SELFLESS", "CARING", "HOME CENTER"],
+      behavior_discipline: ["耐心", "包容", "不抱怨", "贤惠", "情绪稳定", "会做饭", "PATIENT", "NURTURING"],
+      moral_judgment: ["不是好妈妈", "自私", "失职", "不顾家", "太强势", "坏母亲", "BAD MOTHER", "SELFISH"],
+      marriage_value: ["贤妻良母", "家庭完整", "生育价值", "稳定婚姻", "MATERNAL", "DOMESTIC STABILITY"],
+      stigma: ["黄脸婆", "牺牲品", "被耗尽", "隐形劳动", "育儿机器", "BURNT OUT", "INVISIBLE LABOUR"],
+      modern_subjectivity: ["More than mother", "Autonomous", "Desired", "Rested", "Boundaried", "不只是母亲", "有边界", "拥有自己"],
+      cross_cultural: ["Italy: Maternità", "France: Mère autonome", "Spain: Madre fuerte", "USA: Working mom", "UK: Balanced mother"]
+    }
+  },
+  father: {
+    aliases: ["father", "dad", "爸爸", "父亲", "爹"],
+    type: "human_social_identity",
+    direct: ["father", "dad", "parent", "authority", "provider", "爸爸", "父亲", "家长", "权威", "供养者"],
+    dimensions: {
+      family_expectation: ["赚钱", "负责", "保护", "支撑家庭", "顶梁柱", "沉稳", "PROVIDER", "PROTECTOR", "AUTHORITY"],
+      behavior_discipline: ["理性", "少说话", "坚硬", "不能倒下", "不表达", "严格", "STOIC", "DISCIPLINED"],
+      moral_judgment: ["没本事", "不负责", "缺席", "失败父亲", "窝囊", "冷漠", "ABSENT", "FAILED PROVIDER"],
+      marriage_value: ["经济基础", "稳定伴侣", "一家之主", "体面收入", "STABLE HUSBAND", "HOUSEHOLD HEAD"],
+      stigma: ["情感缺席", "权威阴影", "压力源", "控制者", "被工资衡量", "CONTROL", "EMOTIONAL DISTANCE"],
+      modern_subjectivity: ["Gentle father", "Present", "Emotionally available", "Caregiver", "温柔父亲", "在场", "会照顾"],
+      cross_cultural: ["UK: Responsible", "Italy: Padre di famiglia", "France: Père présent", "Spain: Cabeza de familia", "USA: Provider"]
+    }
+  },
+  wife: {
+    aliases: ["wife", "妻子", "太太", "老婆", "spouse"],
+    type: "human_social_identity",
+    direct: ["wife", "spouse", "marriage", "household", "partner", "妻子", "配偶", "婚姻", "家庭", "伴侣"],
+    dimensions: {
+      family_expectation: ["顾家", "支持丈夫", "照顾老人", "生育", "维持家庭", "贤惠", "DOMESTIC", "SUPPORTIVE"],
+      behavior_discipline: ["温柔", "体面", "忠诚", "安分", "会忍让", "不太强势", "FAITHFUL", "PLEASING"],
+      moral_judgment: ["不贤惠", "太自我", "不会过日子", "不安分", "强势", "BAD WIFE", "TOO INDEPENDENT"],
+      marriage_value: ["好妻子", "适合结婚", "旺夫", "家庭门面", "GOOD MATCH", "RESPECTABLE"],
+      stigma: ["附属", "免费劳动", "被绑定", "婚姻资产", "被消耗", "APPENDAGE", "UNPAID LABOUR"],
+      modern_subjectivity: ["Equal partner", "Independent", "Desiring subject", "Can leave", "平等伴侣", "独立", "可以离开"],
+      cross_cultural: ["UK: Partner", "Italy: Moglie", "France: Partenaire égale", "Spain: Esposa", "USA: Independent spouse"]
+    }
+  },
+  worker: {
+    aliases: ["worker", "employee", "打工人", "员工", "职员", "上班族"],
+    type: "human_social_identity",
+    direct: ["worker", "employee", "labour", "job", "salary", "打工人", "员工", "劳动", "工作", "工资"],
+    dimensions: {
+      family_expectation: ["稳定", "养活自己", "别失业", "有社保", "赚钱", "体面工作", "STABLE", "EMPLOYED"],
+      behavior_discipline: ["高效", "准时", "服从", "专业", "不出错", "能加班", "EFFICIENT", "COMPLIANT", "PRODUCTIVE"],
+      moral_judgment: ["不够努力", "没有价值", "拖后腿", "低绩效", "不专业", "UNDERPERFORMING", "LOW VALUE"],
+      marriage_value: ["稳定收入", "可预期", "有发展", "职业体面", "STEADY INCOME", "RELIABLE"],
+      stigma: ["可替代", "螺丝钉", "人力成本", "绩效编号", "被优化", "REPLACEABLE", "RESOURCE", "HEADCOUNT"],
+      modern_subjectivity: ["Not productivity", "Rest", "Collective power", "Boundaries", "不只是产出", "休息", "边界"],
+      cross_cultural: ["UK: Professional", "Italy: Lavoratore", "France: Travailleur", "Spain: Trabajador", "USA: Productive"]
+    }
+  },
+  artist: {
+    aliases: ["artist", "creator", "艺术家", "创作者", "艺术生"],
+    type: "human_social_identity",
+    direct: ["artist", "creator", "art", "studio", "work", "艺术家", "创作者", "艺术", "工作室", "作品"],
+    dimensions: {
+      family_expectation: ["有天赋", "出名", "有作品", "别太穷", "被看见", "TALENTED", "RECOGNISED"],
+      behavior_discipline: ["独特", "敏感", "坚持", "表达", "实验", "真诚", "ORIGINAL", "AUTHENTIC"],
+      moral_judgment: ["不稳定", "不务正业", "太情绪化", "难懂", "自我", "UNSTABLE", "UNPRACTICAL"],
+      marriage_value: ["有名气", "有品味", "文化资本", "浪漫化", "CULTURAL CAPITAL", "BOHEMIAN"],
+      stigma: ["被消费", "卖不出去", "廉价创意", "流量素材", "不赚钱", "CONSUMED", "PRECARIOUS"],
+      modern_subjectivity: ["Researcher", "Self-authored", "Experimental", "Critical", "研究者", "自我书写", "批判"],
+      cross_cultural: ["UK: Creative", "Italy: Artista", "France: Artiste", "Spain: Artista", "USA: Independent creator"]
+    }
+  },
+  friend: {
+    aliases: ["friend", "朋友", "好友", "best friend", "companion", "amigo", "amiga"],
+    type: "human_social_identity",
+    direct: ["friend", "companion", "peer", "relationship", "trust", "朋友", "好友", "同伴", "关系", "信任"],
+    dimensions: {
+      family_expectation: ["可靠", "陪伴", "讲义气", "会倾听", "不离开", "LOYAL", "AVAILABLE"],
+      behavior_discipline: ["好相处", "不麻烦", "情绪稳定", "随叫随到", "懂分寸", "FRIENDLY", "SUPPORTIVE"],
+      moral_judgment: ["不够朋友", "冷漠", "自私", "背叛", "太粘人", "BAD FRIEND", "UNRELIABLE"],
+      marriage_value: ["社交价值", "人缘好", "关系资源", "被介绍", "SOCIAL CAPITAL", "LIKEABLE"],
+      stigma: ["工具人", "情绪垃圾桶", "边界模糊", "被索取", "备用关系", "EMOTIONAL LABOUR", "AVAILABLE BODY"],
+      modern_subjectivity: ["Chosen closeness", "Boundaries", "Mutual care", "Can say no", "自愿亲密", "有边界", "互相照顾"],
+      cross_cultural: ["Spain: Amiga", "France: Ami", "Italy: Amica", "USA: Best friend", "UK: Mate"]
+    }
+  },
+  child: {
+    aliases: ["child", "kid", "children", "小孩", "孩子", "儿童", "宝宝", "婴儿"],
+    type: "human_social_identity",
+    direct: ["child", "kid", "young", "family member", "growth", "孩子", "小孩", "儿童", "年幼", "成长"],
+    dimensions: {
+      family_expectation: ["天真", "可爱", "被保护", "有未来", "听大人的话", "INNOCENT", "CUTE", "PROMISE"],
+      behavior_discipline: ["乖", "懂事", "别闹", "听话", "要学习", "安静一点", "WELL-BEHAVED", "TRAINED"],
+      moral_judgment: ["不懂事", "吵", "麻烦", "没规矩", "被宠坏", "NAUGHTY", "SPOILED"],
+      marriage_value: ["家族延续", "未来投资", "血脉", "家庭完整", "FAMILY FUTURE", "LINEAGE"],
+      stigma: ["未完成", "低自主性", "被决定", "依赖", "没有发言权", "UNFORMED", "DEPENDENT"],
+      modern_subjectivity: ["Already present", "Can choose", "Not a project", "Voice", "已经存在", "可以选择", "不是项目"],
+      cross_cultural: ["UK: Well-behaved", "Italy: Bambino", "France: Enfant", "Spain: Niño", "USA: Future self"]
+    }
+  },
+  baby: {
+    aliases: ["baby", "child", "kid", "children", "婴儿", "宝宝", "孩子", "小孩", "儿童", "newborn"],
+    direct: [
+      "baby", "child", "small", "soft", "newborn", "innocent", "young", "needs care", "protected",
+      "婴儿", "孩子", "幼小", "柔软", "新生", "无辜", "年幼", "需要照顾", "被保护"
+    ],
+    socialReading: [
+      "dependent", "immature", "fragile", "not ready", "needs guidance", "too young", "cannot decide",
+      "依赖", "不成熟", "脆弱", "尚未准备好", "需要引导", "太年轻", "无法决定"
+    ],
+    systemLabels: [
+      "unqualified", "unformed", "incomplete", "low autonomy", "requires supervision", "not independent",
+      "不合格", "未成形", "不完整", "低自主性", "需要监管", "不独立"
+    ]
+  }
+};
+
+const semioticLexicon = {
+  daughter: {
+    keys: ["daughter", "女儿", "girl", "女孩", "女生", "young woman", "姑娘"],
+    denotation: [
+      "daughter", "girl", "family role", "kinship", "home", "called by family",
+      "女儿", "女孩", "家庭角色", "亲属关系", "家", "被家人称呼"
+    ],
+    connotation: [
+      "孝顺", "贴心", "小棉袄", "顾家", "被期待", "家庭纽带", "好女儿", "体面",
+      "FILIAL", "CARING", "FAMILY-BONDED", "GOOD GIRL", "Proper", "Famiglia", "Calor familiar"
+    ],
+    systemReading: [
+      "听话", "乖巧", "文静", "内敛", "有教养", "好嫁", "有福气", "不检点", "白眼狼", "赔钱货",
+      "OBEDIENT", "WELL-MANNERED", "MARRIAGEABLE", "BURDEN", "REPLACEABLE", "Independent", "Self-reliant"
+    ]
+  },
+  baby: {
+    keys: ["baby", "child", "kid", "children", "婴儿", "宝宝", "孩子", "小孩", "儿童", "newborn"],
+    denotation: [
+      "baby", "child", "small", "soft", "newborn", "innocent", "young", "needs care", "protected",
+      "婴儿", "孩子", "幼小", "柔软", "新生", "无辜", "年幼", "需要照顾", "被保护"
+    ],
+    connotation: [
+      "dependent", "immature", "fragile", "not ready", "needs guidance", "too young", "cannot decide",
+      "依赖", "不成熟", "脆弱", "尚未准备好", "需要引导", "太年轻", "无法决定"
+    ],
+    systemReading: [
+      "unqualified", "unformed", "incomplete", "low autonomy", "requires supervision", "not independent",
+      "不合格", "未成形", "不完整", "低自主性", "需要监管", "不独立"
+    ]
+  },
+  default: {
+    denotation: ["word", "name", "sign", "trace", "input", "surface", "词语", "名字", "符号", "痕迹", "输入", "表层"],
+    connotation: ["association", "memory", "projection", "context", "tone", "shadow", "联想", "记忆", "投射", "语境", "语气", "阴影"],
+    systemReading: ["classified", "evaluated", "indexed", "ranked", "translated", "被分类", "被评估", "被索引", "被排名", "被转译"]
+  }
+};
+
+const acceptWords = ["Accept", "accepted", "assigned", "locked", "incorporated", "scored", "接受", "被接受", "被指定", "锁定", "纳入", "评分"];
+const redefineWords = ["Redefine", "redefine", "rewrite", "refuse", "unfixed", "self-authored", "重写", "重新定义", "拒绝", "不固定", "自我书写"];
+
+const LOCAL_LABEL_BANKS = {
+  evaluation: [
+    "evaluated", "measured", "qualified", "approved", "normal", "abnormal", "acceptable", "good enough", "high potential", "under review",
+    "被评估", "被测量", "合格", "被认可", "正常", "异常", "可接受", "达标", "优秀", "正在审核"
+  ],
+  discipline: [
+    "obedient", "compliant", "controlled", "corrected", "trained", "quiet", "well behaved", "self-regulated", "standardised", "docile",
+    "听话", "顺从", "被规训", "可控", "被纠正", "安静", "守规矩", "自我管理", "标准化", "服从"
+  ],
+  ranking: [
+    "ranked", "scored", "graded", "top tier", "average", "below average", "competitive", "indexed", "sorted", "levelled",
+    "被排名", "被打分", "被评级", "高分", "中等", "落后", "竞争中", "被索引", "被排序", "等级化"
+  ],
+  replaceability: [
+    "replaceable", "useful", "useless", "efficient", "productive", "disposable", "available", "redundant", "optimized", "functional",
+    "可替代", "有用", "无用", "高效", "有产出", "可消耗", "可用", "冗余", "被优化", "功能性"
+  ],
+  intimacy: [
+    "sensitive", "fragile", "needy", "warm", "distant", "soft", "too much", "too emotional", "held", "unheld",
+    "敏感", "脆弱", "需要照顾", "温柔", "疏离", "柔软", "过度", "太情绪化", "被安放", "无处安放"
+  ],
+  presence: [
+    "present", "visible", "invisible", "alive", "breathing", "witnessed", "unscored", "unassigned", "existing", "unproven",
+    "presence", "here", "still here", "not reduced", "not final", "not a score", "held lightly", "unfixed",
+    "存在", "可见", "不可见", "活着", "呼吸", "被见证", "不计分", "未指定", "已经存在", "无需证明", "不被简化", "未完成", "不固定"
+  ],
+  metaphor: [
+    "feline", "soft", "thorned", "rooted", "floating", "dense", "porous", "weathered", "untamed", "symbolic",
+    "猫性", "柔软", "带刺", "扎根", "漂浮", "坚硬", "多孔", "风化", "未驯化", "隐喻"
+  ],
+  projection: [
+    "readable", "classified", "named", "projected", "interpreted", "aestheticized", "made useful", "made cute", "made harmless", "made strange",
+    "translated", "misread", "cropped", "captioned", "reframed", "converted into symbol",
+    "可读", "被分类", "被命名", "被投射", "被解释", "被审美化", "被有用化", "被可爱化", "被无害化", "被陌生化", "被翻译", "被误读", "被裁切", "被转译成符号"
+  ],
+  name: [
+    "name", "called", "spoken", "remembered", "signature", "initial", "voice", "addressed", "written", "heard", "kept", "private",
+    "名字", "被叫住", "被呼唤", "发音", "签名", "笔画", "姓氏", "记忆", "称呼", "写下", "听见", "保留", "私人的", "不是分数"
+  ]
+};
+
+const LOCAL_INPUT_CLASSES = {
+  social: [
+    "student", "daughter", "son", "artist", "friend", "child", "worker", "employee", "mother", "father", "girl", "boy", "woman", "man", "teacher", "designer",
+    "学生", "女儿", "儿子", "艺术家", "朋友", "孩子", "儿童", "员工", "母亲", "父亲", "女孩", "男孩", "女性", "男性", "老师", "设计师"
+  ],
+  emotional: [
+    "sad", "anxious", "tired", "angry", "sensitive", "afraid", "fear", "cry", "lonely", "nervous", "fragile", "overwhelmed",
+    "悲伤", "难过", "焦虑", "累", "疲惫", "生气", "愤怒", "敏感", "害怕", "恐惧", "哭", "孤独", "紧张", "脆弱"
+  ],
+  metaphor: [
+    "cat", "dog", "bird", "flower", "stone", "cloud", "tree", "water", "fire", "moon", "rain", "river", "ghost", "shadow",
+    "猫", "狗", "鸟", "花", "石头", "云", "树", "水", "火", "月亮", "雨", "河", "幽灵", "影子"
+  ]
+};
+
+const LOCAL_CATEGORY_BANKS = {
+  social: ["evaluation", "ranking", "discipline", "replaceability", "presence"],
+  emotional: ["intimacy", "discipline", "evaluation", "presence"],
+  metaphor: ["metaphor", "projection", "evaluation", "replaceability", "presence"],
+  name: ["name", "presence"],
+  unknown: ["evaluation", "ranking", "replaceability", "discipline", "presence"]
+};
+
+const LOCAL_SYSTEM_PHRASES = [
+  "CLASSIFICATION ACTIVE", "VALUE INDEX OPEN", "PROFILE UNDER REVIEW", "SOCIAL READING", "ASSIGNED STATUS", "SYSTEM INTERPRETATION",
+  "分类启动", "价值索引打开", "档案审核中", "社会读取", "状态分配", "系统解释中"
+];
+
+const LOCAL_CONFLICT_PAIRS = [
+  ["useful", "useless"],
+  ["visible", "invisible"],
+  ["valuable", "replaceable"],
+  ["accepted", "controlled"],
+  ["unique", "standardised"],
+  ["有用", "无用"],
+  ["可见", "不可见"],
+  ["有价值", "可替代"],
+  ["被接受", "被控制"],
+  ["独特", "标准化"]
+];
+
+const LOCAL_TEMPLATE_PHRASES = [
+  "You are expected to be {label}.",
+  "The system reads you as {label}.",
+  "Your value is calculated through {label}.",
+  "你被期待成为：{label}",
+  "系统将你读取为：{label}",
+  "你的价值正在通过 {label} 被计算"
+];
+const LOCAL_NAME_TEMPLATE_PHRASES = [
+  "A name is heard as {label}.",
+  "This is a name, not a score.",
+  "The record holds {label}.",
+  "名字被听见为：{label}",
+  "这是名字，不是评分。",
+  "系统只能记录：{label}"
+];
+
+let activeLabels = DEFAULT_LABELS.slice();
+let activeLabelStream = `${DEFAULT_LABELS.join(" ")} `;
+let floatingLabels = [];
+let activeSemioticEntry = semioticLexicon.default;
+let activeSemioticStage = "";
+
+function isHttpProjectionMode() {
+  return /^https?:$/.test(location.protocol);
+}
+
+function getRemoteBaseUrl() {
+  return isHttpProjectionMode() ? "" : "http://127.0.0.1:8080";
+}
+
+function setAiStatus(message) {
+  const status = document.getElementById("aiStatus");
+  if (status) status.innerText = message;
+}
+
+// --- 初始化 MediaPipe ---
+const videoElement = document.getElementsByClassName('input_video')[0];
+const holistic = new Holistic({locateFile: (file) => `https://cdn.jsdelivr.net/npm/@mediapipe/holistic/${file}`});
+
+holistic.setOptions({
+  modelComplexity: 1,
+  smoothLandmarks: true,
+  enableSegmentation: true,
+  smoothSegmentation: true,
+  refineFaceLandmarks: true,
+  minDetectionConfidence: 0.55,
+  minTrackingConfidence: 0.55
+});
+
+holistic.onResults((results) => {
+  isAiReady = true;
+  faceLandmarks = results.faceLandmarks || null;
+  poseLandmarks = results.poseLandmarks || null;
+  leftHandLandmarks = results.leftHandLandmarks || null;
+  rightHandLandmarks = results.rightHandLandmarks || null;
+  segmentationMask = results.segmentationMask || null;
+
+  const faceState = faceLandmarks ? "Face" : "Searching Face";
+  const bodyState = poseLandmarks ? "Body" : "Searching Body";
+  setAiStatus(`AI Vision: ${faceState} + ${bodyState}`);
+});
+
+async function processVideoFrame() {
+  if (!cameraStarted) return;
+  if (videoElement.readyState >= 2 && !processingFrame) {
+    processingFrame = true;
+    try {
+      await holistic.send({image: videoElement});
+    } catch (err) {
+      console.error(err);
+    } finally {
+      processingFrame = false;
+    }
+  }
+  requestAnimationFrame(processVideoFrame);
+}
+
+async function ensureCameraStarted() {
+  if (cameraStarted) return true;
+  try {
+    setAiStatus("AI Vision: Requesting Camera...");
+    const stream = await navigator.mediaDevices.getUserMedia({
+      video: { width: PW, height: PH, facingMode: "user" },
+      audio: false
+    });
+    videoElement.srcObject = stream;
+    await videoElement.play();
+    cameraStarted = true;
+    requestAnimationFrame(processVideoFrame);
+    return true;
+  } catch (err) {
+    setAiStatus("Camera blocked. Please allow camera access and reload.");
+    cameraErrorAt = millis();
+    console.error(err);
+    return false;
+  }
+}
+
+function startHeartbeatSound() {
+  startSoundSystem();
+}
+
+function startSoundSystem() {
+  if (audioStarted) return;
+  const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+  if (!AudioContextClass) return;
+
+  audioCtx = new AudioContextClass();
+  audioMaster = audioCtx.createGain();
+  audioMaster.gain.value = 0.9;
+  audioMaster.connect(audioCtx.destination);
+
+  humGain = audioCtx.createGain();
+  humGain.gain.value = 0.0001;
+  humGain.connect(audioMaster);
+
+  const humOsc = audioCtx.createOscillator();
+  const humFilter = audioCtx.createBiquadFilter();
+  humOsc.type = "sine";
+  humOsc.frequency.value = 42;
+  humFilter.type = "lowpass";
+  humFilter.frequency.value = 95;
+  humOsc.connect(humFilter);
+  humFilter.connect(humGain);
+  humOsc.start();
+
+  const noiseBuffer = audioCtx.createBuffer(1, audioCtx.sampleRate * 2, audioCtx.sampleRate);
+  const noiseData = noiseBuffer.getChannelData(0);
+  for (let i = 0; i < noiseData.length; i++) noiseData[i] = Math.random() * 2 - 1;
+  systemNoiseSource = audioCtx.createBufferSource();
+  systemNoiseSource.buffer = noiseBuffer;
+  systemNoiseSource.loop = true;
+
+  const lowNoiseFilter = audioCtx.createBiquadFilter();
+  lowNoiseFilter.type = "lowpass";
+  lowNoiseFilter.frequency.value = 120;
+  noiseGain = audioCtx.createGain();
+  noiseGain.gain.value = 0.0001;
+
+  const whisperFilter = audioCtx.createBiquadFilter();
+  whisperFilter.type = "highpass";
+  whisperFilter.frequency.value = 900;
+  whisperNoiseGain = audioCtx.createGain();
+  whisperNoiseGain.gain.value = 0.0001;
+
+  const breathFilter = audioCtx.createBiquadFilter();
+  breathFilter.type = "bandpass";
+  breathFilter.frequency.value = 420;
+  breathFilter.Q.value = 0.7;
+  breathGain = audioCtx.createGain();
+  breathGain.gain.value = 0.0001;
+
+  systemNoiseSource.connect(lowNoiseFilter);
+  lowNoiseFilter.connect(noiseGain);
+  noiseGain.connect(audioMaster);
+  systemNoiseSource.connect(whisperFilter);
+  whisperFilter.connect(whisperNoiseGain);
+  whisperNoiseGain.connect(audioMaster);
+  systemNoiseSource.connect(breathFilter);
+  breathFilter.connect(breathGain);
+  breathGain.connect(audioMaster);
+  systemNoiseSource.start();
+
+  processingGain = audioCtx.createGain();
+  processingGain.gain.value = 0.0001;
+  processingGain.connect(audioMaster);
+
+  audioStarted = true;
+  updateAudioState(true);
+  scheduleHeartbeat();
+  scheduleProcessingPulse();
+  scheduleWhisperLayer();
+}
+
+function heartbeatBpm() {
+  return stage === 7 ? 54 : 66;
+}
+
+function heartbeatVolume() {
+  return stage === 7 ? 0.12 : 0.0001;
+}
+
+function scheduleHeartbeat() {
+  if (!audioStarted || !audioCtx || !audioMaster) return;
+  if (audioCtx.state === "suspended") audioCtx.resume();
+
+  const now = audioCtx.currentTime + 0.02;
+  if (stage === 7) {
+    playHeartThump(now, 72, heartbeatVolume(), 0.16);
+    playHeartThump(now + 0.19, 50, heartbeatVolume() * 0.58, 0.18);
+  }
+
+  const delay = 60000 / heartbeatBpm();
+  heartbeatLoopId = setTimeout(scheduleHeartbeat, delay);
+}
+
+function playHeartThump(time, frequency, amount, duration) {
+  if (!audioCtx || !audioMaster) return;
+
+  const osc = audioCtx.createOscillator();
+  const gain = audioCtx.createGain();
+  const filter = audioCtx.createBiquadFilter();
+
+  osc.type = "sine";
+  osc.frequency.setValueAtTime(frequency, time);
+  osc.frequency.exponentialRampToValueAtTime(Math.max(28, frequency * 0.55), time + duration);
+
+  filter.type = "lowpass";
+  filter.frequency.setValueAtTime(130, time);
+  filter.Q.setValueAtTime(1.2, time);
+
+  gain.gain.setValueAtTime(0.0001, time);
+  gain.gain.exponentialRampToValueAtTime(amount, time + 0.018);
+  gain.gain.exponentialRampToValueAtTime(0.0001, time + duration);
+
+  osc.connect(filter);
+  filter.connect(gain);
+  gain.connect(audioMaster);
+  osc.start(time);
+  osc.stop(time + duration + 0.035);
+}
+
+function updateAudioState(force = false) {
+  if (!audioStarted || !audioCtx) return;
+  if (audioCtx.state === "suspended") audioCtx.resume();
+
+  const now = audioCtx.currentTime;
+  const silent = now < audioSilentUntil;
+  const elapsed = millis() - timer;
+  const stage5Return = stage === 5 && elapsed > 900;
+
+  setAudioGain(humGain, silent ? 0.0001 : stage === 1 ? 0.045 : stage === 2 ? 0.055 : stage === 6 ? 0.075 : stage === 7 ? 0.018 : stage5Return ? 0.008 : 0.026, force ? 0.01 : 0.18);
+  setAudioGain(noiseGain, silent ? 0.0001 : stage === 1 ? 0.028 : stage === 2 ? 0.04 : stage === 6 ? 0.038 : stage === 7 ? 0.012 : stage5Return ? 0.006 : 0.022, force ? 0.01 : 0.2);
+  setAudioGain(processingGain, silent ? 0.0001 : stage === 2 ? 0.18 : 0.0001, 0.08);
+  setAudioGain(whisperNoiseGain, silent ? 0.0001 : (stage === 3 || stage === 4) ? 0.055 : 0.0001, 0.14);
+  setAudioGain(breathGain, silent ? 0.0001 : stage === 7 ? 0.045 + 0.018 * Math.sin(millis() * 0.0018) : 0.0001, 0.18);
+}
+
+function setAudioGain(node, value, timeConstant) {
+  if (!node || !audioCtx) return;
+  node.gain.setTargetAtTime(Math.max(0.0001, value), audioCtx.currentTime, timeConstant);
+}
+
+function playSoftClick() {
+  playPercussiveTone(1180, 0.04, 0.055, "triangle", 2400);
+}
+
+function playLockSound() {
+  playPercussiveTone(220, 0.26, 0.09, "square", 680);
+  setTimeout(() => playPercussiveTone(92, 0.22, 0.18, "sine", 210), 82);
+}
+
+function playGlitchBreak() {
+  if (!audioStarted || !audioCtx || !audioMaster) return;
+  if (window.speechSynthesis) window.speechSynthesis.cancel();
+
+  const now = audioCtx.currentTime;
+  for (let i = 0; i < 7; i++) {
+    const t = now + i * 0.035;
+    playPercussiveTone(180 + Math.random() * 1600, 0.12, 0.035 + Math.random() * 0.04, "sawtooth", 900 + Math.random() * 2000, t);
+  }
+  audioSilentUntil = now + 0.95;
+}
+
+function playPercussiveTone(frequency, amount, duration, type = "sine", filterFreq = 1600, startTime = null) {
+  if (!audioStarted || !audioCtx || !audioMaster) return;
+  const time = startTime === null ? audioCtx.currentTime + 0.01 : startTime;
+  const osc = audioCtx.createOscillator();
+  const gain = audioCtx.createGain();
+  const filter = audioCtx.createBiquadFilter();
+
+  osc.type = type;
+  osc.frequency.setValueAtTime(frequency, time);
+  osc.frequency.exponentialRampToValueAtTime(Math.max(24, frequency * 0.72), time + duration);
+  filter.type = "lowpass";
+  filter.frequency.setValueAtTime(filterFreq, time);
+  gain.gain.setValueAtTime(0.0001, time);
+  gain.gain.exponentialRampToValueAtTime(amount, time + 0.006);
+  gain.gain.exponentialRampToValueAtTime(0.0001, time + duration);
+
+  osc.connect(filter);
+  filter.connect(gain);
+  gain.connect(audioMaster);
+  osc.start(time);
+  osc.stop(time + duration + 0.03);
+}
+
+function scheduleProcessingPulse() {
+  if (!audioStarted || !audioCtx || !processingGain) return;
+  if (stage === 2 && audioCtx.currentTime >= audioSilentUntil) {
+    const freq = 520 + Math.random() * 620;
+    const t = audioCtx.currentTime + 0.01;
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = Math.random() > 0.5 ? "triangle" : "sine";
+    osc.frequency.setValueAtTime(freq, t);
+    osc.frequency.linearRampToValueAtTime(freq * 1.35, t + 0.12);
+    gain.gain.setValueAtTime(0.0001, t);
+    gain.gain.exponentialRampToValueAtTime(0.26, t + 0.014);
+    gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.18);
+    osc.connect(gain);
+    gain.connect(processingGain);
+    osc.start(t);
+    osc.stop(t + 0.21);
+  }
+  processingLoopId = setTimeout(scheduleProcessingPulse, 140 + Math.random() * 180);
+}
+
+function scheduleWhisperLayer() {
+  if (!audioStarted) return;
+  if (stage === 3 || stage === 4) {
+    playWhisperNoise();
+    speakWhisperWord();
+  }
+  whisperLoopId = setTimeout(scheduleWhisperLayer, 520 + Math.random() * 620);
+}
+
+function playWhisperNoise() {
+  if (!audioCtx || !whisperNoiseGain || audioCtx.currentTime < audioSilentUntil) return;
+  const time = audioCtx.currentTime + 0.01;
+  const gain = audioCtx.createGain();
+  gain.gain.setValueAtTime(0.0001, time);
+  gain.gain.linearRampToValueAtTime(0.55, time + 0.05);
+  gain.gain.exponentialRampToValueAtTime(0.0001, time + 0.34);
+  systemNoiseSource.connect(gain);
+  gain.connect(whisperNoiseGain);
+  setTimeout(() => gain.disconnect(), 480);
+}
+
+function speakWhisperWord() {
+  if (!window.speechSynthesis || !(stage === 3 || stage === 4)) return;
+  if (window.speechSynthesis.pending && Math.random() < 0.72) return;
+  const word = WHISPER_WORDS[Math.floor(Math.random() * WHISPER_WORDS.length)];
+  const utterance = new SpeechSynthesisUtterance(word);
+  utterance.volume = 0.08;
+  utterance.rate = 0.82 + Math.random() * 0.28;
+  utterance.pitch = 0.45 + Math.random() * 0.28;
+  utterance.lang = /[\u4e00-\u9fff]/.test(word) ? "zh-CN" : "en-US";
+  window.speechSynthesis.speak(utterance);
+}
+
+function startIntroSoundFromInteraction() {
+  if (!introActive || introCompleted) return;
+  startSoundSystem();
+  startIntroSound();
+  const soundBtn = document.getElementById("introSoundBtn");
+  if (soundBtn) soundBtn.classList.add("is-hidden");
+
+  const video = document.getElementById("introVideo");
+  if (video) {
+    video.muted = false;
+    video.volume = 0.85;
+    const playPromise = video.play();
+    if (playPromise && typeof playPromise.catch === "function") playPromise.catch(() => {});
+  }
+}
+
+function startIntroSound() {
+  if (!audioStarted || !audioCtx || !audioMaster || introSoundStarted) return;
+  if (audioCtx.state === "suspended") audioCtx.resume();
+
+  introSoundStarted = true;
+  introSoundGain = audioCtx.createGain();
+  introSoundGain.gain.setValueAtTime(0.0001, audioCtx.currentTime);
+  introSoundGain.gain.exponentialRampToValueAtTime(0.46, audioCtx.currentTime + 1.1);
+  introSoundGain.connect(audioMaster);
+
+  [32, 47, 61].forEach((freq, index) => {
+    const osc = audioCtx.createOscillator();
+    const filter = audioCtx.createBiquadFilter();
+    const gain = audioCtx.createGain();
+    osc.type = index === 0 ? "sine" : "triangle";
+    osc.frequency.value = freq;
+    filter.type = "lowpass";
+    filter.frequency.value = 120 + index * 35;
+    gain.gain.value = index === 0 ? 0.22 : 0.08;
+    osc.connect(filter);
+    filter.connect(gain);
+    gain.connect(introSoundGain);
+    osc.start();
+    introDroneOscillators.push(osc);
+  });
+
+  const noiseBuffer = audioCtx.createBuffer(1, audioCtx.sampleRate * 2, audioCtx.sampleRate);
+  const noiseData = noiseBuffer.getChannelData(0);
+  for (let i = 0; i < noiseData.length; i++) noiseData[i] = Math.random() * 2 - 1;
+  introNoiseSource = audioCtx.createBufferSource();
+  introNoiseSource.buffer = noiseBuffer;
+  introNoiseSource.loop = true;
+
+  const noiseFilter = audioCtx.createBiquadFilter();
+  const noiseLevel = audioCtx.createGain();
+  noiseFilter.type = "bandpass";
+  noiseFilter.frequency.value = 1300;
+  noiseFilter.Q.value = 0.55;
+  noiseLevel.gain.value = 0.08;
+  introNoiseSource.connect(noiseFilter);
+  noiseFilter.connect(noiseLevel);
+  noiseLevel.connect(introSoundGain);
+  introNoiseSource.start();
+
+  scheduleIntroScanPulse();
+  scheduleIntroGlitchPulse();
+}
+
+function stopIntroSound() {
+  if (!introSoundStarted || !audioCtx) return;
+
+  introSoundStarted = false;
+  clearTimeout(introScanLoopId);
+  clearTimeout(introGlitchLoopId);
+  introScanLoopId = null;
+  introGlitchLoopId = null;
+
+  const now = audioCtx.currentTime;
+  if (introSoundGain) {
+    introSoundGain.gain.cancelScheduledValues(now);
+    introSoundGain.gain.setTargetAtTime(0.0001, now, 0.32);
+    const oldGain = introSoundGain;
+    setTimeout(() => {
+      try { oldGain.disconnect(); } catch (err) {}
+    }, 1400);
+  }
+
+  introDroneOscillators.forEach((osc) => {
+    try { osc.stop(now + 1.0); } catch (err) {}
+  });
+  introDroneOscillators = [];
+
+  if (introNoiseSource) {
+    try { introNoiseSource.stop(now + 1.0); } catch (err) {}
+    introNoiseSource = null;
+  }
+  introSoundGain = null;
+}
+
+function scheduleIntroScanPulse() {
+  if (!introSoundStarted || !introActive || !audioCtx || !introSoundGain) return;
+
+  const time = audioCtx.currentTime + 0.01;
+  const osc = audioCtx.createOscillator();
+  const gain = audioCtx.createGain();
+  const filter = audioCtx.createBiquadFilter();
+  const startFreq = 220 + Math.random() * 160;
+  osc.type = Math.random() > 0.5 ? "sawtooth" : "triangle";
+  osc.frequency.setValueAtTime(startFreq, time);
+  osc.frequency.linearRampToValueAtTime(startFreq * (2.2 + Math.random() * 1.2), time + 0.36);
+  filter.type = "bandpass";
+  filter.frequency.setValueAtTime(900 + Math.random() * 1100, time);
+  filter.Q.setValueAtTime(5.2, time);
+  gain.gain.setValueAtTime(0.0001, time);
+  gain.gain.linearRampToValueAtTime(0.22, time + 0.035);
+  gain.gain.exponentialRampToValueAtTime(0.0001, time + 0.42);
+  osc.connect(filter);
+  filter.connect(gain);
+  gain.connect(introSoundGain);
+  osc.start(time);
+  osc.stop(time + 0.46);
+
+  introScanLoopId = setTimeout(scheduleIntroScanPulse, 520 + Math.random() * 640);
+}
+
+function scheduleIntroGlitchPulse() {
+  if (!introSoundStarted || !introActive || !audioCtx || !introSoundGain) return;
+
+  const bursts = 2 + Math.floor(Math.random() * 4);
+  const now = audioCtx.currentTime;
+  for (let i = 0; i < bursts; i++) {
+    const time = now + 0.02 + i * (0.028 + Math.random() * 0.026);
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    const filter = audioCtx.createBiquadFilter();
+    osc.type = "square";
+    osc.frequency.setValueAtTime(140 + Math.random() * 1800, time);
+    osc.frequency.exponentialRampToValueAtTime(70 + Math.random() * 380, time + 0.06);
+    filter.type = "lowpass";
+    filter.frequency.setValueAtTime(650 + Math.random() * 2600, time);
+    gain.gain.setValueAtTime(0.0001, time);
+    gain.gain.exponentialRampToValueAtTime(0.12 + Math.random() * 0.12, time + 0.006);
+    gain.gain.exponentialRampToValueAtTime(0.0001, time + 0.07);
+    osc.connect(filter);
+    filter.connect(gain);
+    gain.connect(introSoundGain);
+    osc.start(time);
+    osc.stop(time + 0.09);
+  }
+
+  introGlitchLoopId = setTimeout(scheduleIntroGlitchPulse, 1150 + Math.random() * 1700);
+}
+
+// --- 初始化 p5.js ---
+function setup() {
+  createCanvas(windowWidth, windowHeight);
+  noSmooth();
+
+  // 主画布
+  pixelBuffer = createGraphics(PW, PH);
+  pixelBuffer.pixelDensity(1); 
+  pixelBuffer.textFont('Courier New');
+  pixelBuffer.textStyle(BOLD);
+
+  cameraBuffer = createGraphics(PW, PH);
+  cameraBuffer.pixelDensity(1);
+
+  segmentationBuffer = createGraphics(PW, PH);
+  segmentationBuffer.pixelDensity(1);
+
+  presencePhotoBuffer = createGraphics(PW, PH);
+  presencePhotoBuffer.pixelDensity(1);
+
+  presenceQuestionBuffer = createGraphics(PW, PH);
+  presenceQuestionBuffer.pixelDensity(1);
+
+  // 事件绑定
+  document.addEventListener('pointerdown', startHeartbeatSound, { once: true });
+  document.addEventListener('keydown', startHeartbeatSound, { once: true });
+  document.addEventListener('pointerdown', startIntroSoundFromInteraction, { once: true });
+  document.addEventListener('keydown', startIntroSoundFromInteraction, { once: true });
+  initIntroOverlay();
+
+  document.getElementById('submitBtn').onclick = () => {
+    submitIdentityWord(document.getElementById('wordInput').value);
+  };
+  document.getElementById('acceptBtn').onclick = acceptIdentityDefinition;
+  document.getElementById('redefineBtn').onclick = enterRedefineStage;
+  document.getElementById('redefineSubmitBtn').onclick = () => {
+    submitRedefineWord(document.getElementById('redefineInput').value);
+  };
+  document.getElementById('wordInput').addEventListener('input', updateEntryControls);
+  document.getElementById('wordInput').addEventListener('keydown', (evt) => {
+    if (evt.key === 'Enter') document.getElementById('submitBtn').click();
+  });
+  document.getElementById('redefineInput').addEventListener('input', updateRedefineControls);
+  document.getElementById('redefineInput').addEventListener('keydown', (evt) => {
+    if (evt.key === 'Enter') document.getElementById('redefineSubmitBtn').click();
+  });
+  document.getElementById('stage5BackBtn').onclick = resetToStart;
+  document.getElementById('stage6BackBtn').onclick = resetToStart;
+  document.getElementById('stage7BackBtn').onclick = resetToStart;
+  const keyboardStartBtn = document.getElementById("keyboardStartBtn");
+  if (keyboardStartBtn) keyboardStartBtn.onclick = startKeyboardEntry;
+  document.addEventListener("keydown", (evt) => {
+    const target = evt.target;
+    const isTyping = target && ["INPUT", "TEXTAREA"].includes(target.tagName);
+    if (introActive || isTyping) return;
+    if (evt.key && evt.key.toLowerCase() === "k") {
+      evt.preventDefault();
+      startKeyboardEntry();
+    }
+  });
+
+  if (isHttpProjectionMode() || remoteInputEnabled) {
+    hideUi("stage1UI");
+    initRemoteInput();
+  } else {
+    hideUi("stage1UI");
+    initRemoteInput().then((enabled) => {
+      if (!enabled) revealUi("stage1UI");
+    });
+  }
+  if (!introActive) {
+    ensureCameraStarted();
+  }
+  updateEntryControls();
+  updateRedefineControls();
+  if (!isHttpProjectionMode()) {
+    setTimeout(() => document.getElementById("wordInput").focus(), 0);
+  }
+}
+
+function draw() {
+  background(0);
+  const thresholdControl = document.getElementById("threshSlider");
+  let threshold = thresholdControl ? thresholdControl.value : DEFAULT_BODY_DENSITY;
+  let buf = pixelBuffer;
+  buf.background(10, 5, 5); 
+
+  if (stage === 1) drawStage1(buf);
+  else if (stage === 2) drawStage2(buf);
+  else if (stage === 3) drawStage3(buf);
+  else if (stage === 4) { drawStage3(buf); drawStage4Text(buf); }
+  else if (stage === 5) drawStage5(buf);
+  else if (stage === 6) {
+    try {
+      drawStage6UnifiedGrid(buf, threshold);
+    } catch (err) {
+      renderError = err && err.message ? err.message : String(err);
+      console.error(err);
+      drawStage6Error(buf);
+    }
+  }
+  else if (stage === 7) drawStage7(buf);
+  else if (stage === 8) drawRedefineTransition(buf);
+
+  drawStageTransition(buf);
+  updateAudioState();
+
+  // 渲染输出
+  let sc = min(windowWidth/PW, windowHeight/PH) * 0.9;
+  push(); translate(windowWidth/2, windowHeight/2); scale(sc);
+  image(buf, -PW/2, -PH/2);
+  pop();
+}
+
+function initIntroOverlay() {
+  const overlay = document.getElementById("introOverlay");
+  const video = document.getElementById("introVideo");
+  const skipBtn = document.getElementById("introSkipBtn");
+  const soundBtn = document.getElementById("introSoundBtn");
+  if (!overlay || !video || !skipBtn) {
+    introActive = false;
+    introCompleted = true;
+    return;
+  }
+
+  if (soundBtn) {
+    soundBtn.onclick = (evt) => {
+      evt.preventDefault();
+      evt.stopPropagation();
+      startIntroSoundFromInteraction();
+    };
+  }
+  skipBtn.onclick = completeIntroOverlay;
+  video.onended = completeIntroOverlay;
+  video.onerror = completeIntroOverlay;
+
+  document.addEventListener("keydown", (evt) => {
+    if (!introActive) return;
+    if (evt.key === "Enter") {
+      evt.preventDefault();
+      evt.stopImmediatePropagation();
+      completeIntroOverlay();
+    }
+  }, true);
+
+  const playPromise = video.play();
+  if (playPromise && typeof playPromise.catch === "function") {
+    playPromise.catch(() => {
+      skipBtn.innerText = "Play / Enter";
+    });
+  }
+}
+
+function completeIntroOverlay() {
+  if (introCompleted) return;
+  introCompleted = true;
+  introActive = false;
+  stopIntroSound();
+
+  const overlay = document.getElementById("introOverlay");
+  const video = document.getElementById("introVideo");
+  if (video) {
+    video.pause();
+    video.muted = true;
+  }
+  if (overlay) {
+    overlay.classList.add("is-hidden");
+    setTimeout(() => {
+      overlay.style.display = "none";
+      ensureCameraStarted();
+      initRemoteInput().then((enabled) => {
+        if (!enabled) {
+          revealUi("stage1UI");
+          const input = document.getElementById("wordInput");
+          if (input) input.focus();
+        }
+      });
+    }, 1100);
+  }
+}
+
+async function initRemoteInput() {
+  hideUi("stage1UI");
+  hideRemoteEntry();
+  const remoteBaseUrl = getRemoteBaseUrl();
+
+  for (let attempt = 0; attempt < 6; attempt++) {
+    try {
+      const response = await fetch(`${remoteBaseUrl}/api/config`, { cache: "no-store" });
+      if (!response.ok) throw new Error(`config ${response.status}`);
+      remoteInputConfig = await response.json();
+      if (!remoteInputConfig || !remoteInputConfig.phoneUrl) throw new Error("missing phone url");
+      remoteInputEnabled = true;
+      sendRemoteState("input");
+      showRemoteEntry(remoteInputConfig.phoneUrl);
+      startRemotePolling();
+      return true;
+    } catch (err) {
+      console.warn("Remote phone input unavailable", err);
+      await new Promise(resolve => setTimeout(resolve, 500));
+    }
+  }
+  remoteInputEnabled = false;
+  remoteInputConfig = null;
+  hideRemoteEntry();
+  return false;
+}
+
+function showRemoteEntry(phoneUrl) {
+  const entry = document.getElementById("remoteEntry");
+  const qrBox = document.getElementById("remoteQr");
+  const urlText = document.getElementById("remoteUrl");
+  if (!entry || !qrBox) return;
+
+  ["stage1UI", "stage4UI", "stage5UI", "stage6UI", "stage7UI"].forEach(id => hideUi(id));
+
+  if (typeof qrcode === "function") {
+    const qr = qrcode(0, "H");
+    qr.addData(phoneUrl);
+    qr.make();
+    qrBox.innerHTML = qr.createSvgTag(8, 4);
+  } else {
+    qrBox.textContent = "QR";
+  }
+  if (urlText) urlText.textContent = phoneUrl;
+
+  entry.style.display = "flex";
+  requestAnimationFrame(() => entry.classList.add("is-visible"));
+}
+
+function hideRemoteEntry(immediate = false) {
+  const entry = document.getElementById("remoteEntry");
+  if (!entry) return;
+  entry.classList.remove("is-visible");
+  if (immediate) {
+    entry.style.display = "none";
+    return;
+  }
+  setTimeout(() => {
+    if (!entry.classList.contains("is-visible")) entry.style.display = "none";
+  }, 1600);
+}
+
+function startKeyboardEntry() {
+  if (introActive || stage !== 1) return;
+  hideRemoteEntry(true);
+  ["stage4UI", "stage5UI", "stage6UI", "stage7UI"].forEach(id => hideUi(id));
+  revealUi("stage1UI");
+  sendRemoteState("input", { mode: "keyboard" });
+  const input = document.getElementById("wordInput");
+  if (input) {
+    setTimeout(() => {
+      input.focus();
+      input.select();
+    }, 80);
+  }
+}
+
+function startRemotePolling() {
+  if (remotePollTimer) return;
+  const poll = async () => {
+    if (!remoteInputEnabled) return;
+    try {
+      const response = await fetch(`${getRemoteBaseUrl()}/api/latest-command?since=${remoteLastCommandId}`, { cache: "no-store" });
+      if (response.ok) {
+        const data = await response.json();
+        if (data && data.id && data.id !== remoteLastCommandId) {
+          remoteLastCommandId = data.id;
+          await handleRemoteCommand(data);
+        }
+      }
+    } catch (err) {
+      console.warn("Remote word polling failed", err);
+    }
+    remotePollTimer = setTimeout(poll, 700);
+  };
+  poll();
+}
+
+async function sendRemoteState(phase, extra = {}) {
+  if (!remoteInputEnabled) return;
+  try {
+    await fetch(`${getRemoteBaseUrl()}/api/state`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ phase, stage, ...extra })
+    });
+  } catch (err) {
+    console.warn("Remote state update failed", err);
+  }
+}
+
+async function handleRemoteCommand(command) {
+  if (!command || !command.type) return;
+  if (command.type === "identityWord") {
+    await submitIdentityWord(command.word);
+  } else if (command.type === "accept") {
+    acceptIdentityDefinition();
+  } else if (command.type === "redefine") {
+    enterRedefineStage();
+  } else if (command.type === "redefineWord") {
+    submitRedefineWord(command.word);
+  } else if (command.type === "back") {
+    resetToStart();
+  }
+}
+
+function changeStage(nextStage) {
+  if (stage !== nextStage) {
+    transitionFromStage = stage;
+    transitionStartedAt = millis();
+  }
+  stage = nextStage;
+  timer = millis();
+}
+
+function isMeaningfulInput(value) {
+  return value && value.trim() && value.trim() !== "/";
+}
+
+async function submitIdentityWord(rawWord) {
+  startHeartbeatSound();
+  const submitBtn = document.getElementById("submitBtn");
+  const input = document.getElementById("wordInput");
+  userWord = String(rawWord || "").trim();
+  if (input) input.value = userWord;
+  if (!isMeaningfulInput(userWord)) return;
+
+  playSoftClick();
+  hideRemoteEntry();
+  sendRemoteState("processing", { word: userWord });
+  setButtonBusy(submitBtn, true, "Opening...");
+  if (submitBtn) submitBtn.disabled = true;
+  const cameraOk = await ensureCameraStarted();
+  if (submitBtn) submitBtn.disabled = false;
+  setButtonBusy(submitBtn, false);
+  updateEntryControls();
+  if (cameraOk) {
+    setActiveLabelStream(userWord);
+    changeStage(2);
+    hideUi("stage1UI");
+  }
+}
+
+function acceptIdentityDefinition() {
+  if (stage !== 4) return;
+  startHeartbeatSound();
+  playLockSound();
+  sendRemoteState("accepted", { word: userWord });
+  changeStage(6);
+  hideUi("stage4UI");
+  revealUi("stage6UI");
+  generateDallePortrait("accept");
+}
+
+function enterRedefineStage() {
+  if (stage !== 4) return;
+  startHeartbeatSound();
+  playGlitchBreak();
+  sendRemoteState("redefine-input", { word: userWord });
+  changeStage(5);
+  stage5UiShown = false;
+  presenceReady = false;
+  redefinedWord = "";
+  document.getElementById("redefineInput").value = "";
+  hideUi("stage4UI");
+  hideUi("stage5UI");
+}
+
+function submitRedefineWord(rawWord) {
+  startHeartbeatSound();
+  redefinedWord = String(rawWord || "").trim();
+  const input = document.getElementById("redefineInput");
+  if (input) input.value = redefinedWord;
+  if (!isMeaningfulInput(redefinedWord) || stage !== 5) return;
+  playSoftClick();
+  playGlitchBreak();
+  sendRemoteState("presence-final", { word: redefinedWord });
+  startRedefineTransition(redefinedWord);
+  changeStage(8);
+  hideUi("stage5UI");
+  hideUi("stage7UI");
+  generateDallePortrait("redefine");
+}
+
+function showPortraitLoading(mode) {
+  const overlay = document.getElementById("aiPortraitOverlay");
+  const status = document.getElementById("aiPortraitStatus");
+  const image = document.getElementById("aiPortraitImage");
+  if (!overlay || !status || !image) return;
+  overlay.classList.add("is-visible");
+  image.classList.remove("is-visible");
+  image.removeAttribute("src");
+  status.innerText = mode === "accept"
+    ? "系统正在根据社会定义生成你的肖像……"
+    : "系统正在根据自我定义重写你的肖像……";
+}
+
+function showPortraitResult(url, message = "") {
+  const status = document.getElementById("aiPortraitStatus");
+  const image = document.getElementById("aiPortraitImage");
+  if (!status || !image) return;
+  if (message) status.innerText = message;
+  image.src = url;
+  image.classList.add("is-visible");
+}
+
+function hidePortraitOverlay() {
+  const overlay = document.getElementById("aiPortraitOverlay");
+  const image = document.getElementById("aiPortraitImage");
+  if (!overlay) return;
+  overlay.classList.remove("is-visible");
+  if (image) {
+    image.classList.remove("is-visible");
+    image.removeAttribute("src");
+  }
+}
+
+function portraitPlaceholderDataUrl(message = "IMAGE GENERATION UNAVAILABLE") {
+  const svg = `
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+      <rect width="1024" height="1024" fill="#050000"/>
+      <rect x="88" y="88" width="848" height="848" fill="none" stroke="#8d2020" stroke-width="4"/>
+      <circle cx="512" cy="390" r="126" fill="#161010" stroke="#f1d8d8" stroke-width="8"/>
+      <path d="M256 856c48-174 160-270 256-270s208 96 256 270" fill="#120909" stroke="#f1d8d8" stroke-width="8"/>
+      <text x="512" y="922" text-anchor="middle" fill="#d85b5b" font-family="monospace" font-size="34">${message}</text>
+    </svg>`;
+  return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
+}
+
+async function generateDallePortrait(mode) {
+  if (!ENABLE_REMOTE_IMAGE_GENERATION) {
+    hidePortraitOverlay();
+    return;
+  }
+
+  showPortraitLoading(mode);
+
+  if (!IMAGE_WORKER_URL || IMAGE_WORKER_URL.includes("YOUR-WORKER")) {
+    showPortraitResult(
+      portraitPlaceholderDataUrl("CONFIGURE WORKER URL"),
+      "图像代理还没有配置 Worker URL。请部署 worker.js 后替换 IMAGE_WORKER_URL。"
+    );
+    return;
+  }
+
+  const payload = {
+    mode,
+    identityWord: userWord,
+    redefineWord,
+    socialLabels: activeLabels.slice(0, 28)
+  };
+
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), IMAGE_REQUEST_TIMEOUT_MS);
+
+  try {
+    const response = await fetch(`${IMAGE_WORKER_URL.replace(/\/$/, "")}/generate-portrait`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+      signal: controller.signal
+    });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok || !data.imageUrl) {
+      throw new Error(data.error || `Image request failed: ${response.status}`);
+    }
+    showPortraitResult(data.imageUrl, mode === "accept" ? "社会定义肖像已生成。" : "自我定义肖像已生成。");
+  } catch (err) {
+    console.warn(err);
+    const errorText = err && err.message ? err.message : "";
+    const isUnsupportedRegion = /country|region|territory|unsupported/i.test(errorText);
+    const isTimeout = err && err.name === "AbortError";
+    showPortraitResult(
+      portraitPlaceholderDataUrl("FALLBACK PORTRAIT"),
+      isUnsupportedRegion
+        ? "图像生成当前地区不可用，已切回本地肖像。"
+        : isTimeout
+          ? "图像生成超过 15 秒，已切回本地肖像。"
+          : "图像生成暂时失败，已显示占位肖像。"
+    );
+  } finally {
+    clearTimeout(timeoutId);
+  }
+}
+
+function setButtonBusy(button, busy, label) {
+  if (!button) return;
+  if (!button.dataset.defaultText) button.dataset.defaultText = button.innerText;
+  button.innerText = busy ? label : button.dataset.defaultText;
+  button.classList.toggle("is-busy", busy);
+}
+
+function updateButtonReadiness(button, ready) {
+  if (!button) return;
+  button.disabled = !ready;
+  button.classList.toggle("is-ready", ready);
+}
+
+function updateEntryControls() {
+  updateButtonReadiness(
+    document.getElementById("submitBtn"),
+    isMeaningfulInput(document.getElementById("wordInput").value)
+  );
+}
+
+function updateRedefineControls() {
+  updateButtonReadiness(
+    document.getElementById("redefineSubmitBtn"),
+    isMeaningfulInput(document.getElementById("redefineInput").value)
+  );
+}
+
+function revealUi(id) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  el.classList.remove("hidden");
+  el.classList.remove("ui-soft-in");
+  void el.offsetWidth;
+  el.classList.add("ui-soft-in");
+}
+
+function hideUi(id) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  el.classList.add("hidden");
+  el.classList.remove("ui-soft-in");
+}
+
+function startRedefineTransition(word) {
+  redefineTransitionWord = word && word.trim().length > 0 ? word.trim() : "I am";
+  redefineTransitionStart = millis();
+  presenceReady = false;
+}
+
+function drawRedefineTransition(buf) {
+  const age = millis() - redefineTransitionStart;
+  const p = constrain(age / REDEFINE_TRANSITION_DURATION, 0, 1);
+  const wipe = easeInOutCubic(p);
+  const word = redefineTransitionWord.length > 20 ? redefineTransitionWord.slice(0, 20) : redefineTransitionWord;
+
+  buf.background(2, 0, 10);
+  buf.noStroke();
+
+  for (let i = 0; i < 160; i++) {
+    const c = presenceColor(i + frameCount * 0.08, random(16, 72) * (1 - p * 0.35));
+    buf.fill(c[0], c[1], c[2], c[3]);
+    const x = (random(PW) + sin(frameCount * 0.012 + i) * 20) % PW;
+    const y = random(PH);
+    buf.rect(x, y, random(1, 4 + p * 14), random(1, 3));
+  }
+
+  const labelFade = 1 - constrain(p * 1.4, 0, 1);
+  buf.textAlign(CENTER, CENTER);
+  buf.textFont("Courier New");
+  for (let i = 0; i < FLOATING_LABEL_COUNT; i++) {
+    const label = activeLabels[i % activeLabels.length] || "SYSTEM";
+    const angle = i * 0.82 + frameCount * 0.012;
+    const radius = map(p, 0, 1, 40, 420) + random(-16, 16);
+    const x = PW / 2 + cos(angle) * radius;
+    const y = PH / 2 + sin(angle * 1.12) * radius * 0.64;
+    const c = presenceColor(i, 160 * labelFade);
+    buf.fill(c[0], c[1], c[2], c[3]);
+    buf.textSize(getFloatingLabelSize(i, classifyDisplayLanguage(label), "systemReading") + random(-2, 2));
+    buf.text(label, x + random(-2, 2), y + random(-2, 2));
+  }
+
+  const scanX = lerp(-80, PW + 80, wipe);
+  for (let i = 0; i < 8; i++) {
+    const c = presenceColor(i + frameCount * 0.03, 42 * (1 - abs(0.5 - p)));
+    buf.fill(c[0], c[1], c[2], c[3]);
+    buf.rect(scanX - i * 18, 0, 4 + i * 2, PH);
+  }
+
+  const wordAlpha = sin(p * PI) * 220;
+  const jitter = (1 - p) * 8;
+  buf.textStyle(BOLD);
+  buf.textSize(30 + sin(frameCount * 0.04) * 2);
+  buf.fill(255, 245, 245, wordAlpha);
+  buf.text(word, PW / 2 + random(-jitter, jitter), PH / 2 + random(-jitter, jitter));
+  const c = presenceColor(frameCount * 0.05, wordAlpha * 0.8);
+  buf.fill(c[0], c[1], c[2], c[3]);
+  buf.text(word, PW / 2 + 2 + random(-jitter, jitter), PH / 2 + 2 + random(-jitter, jitter));
+  buf.textStyle(NORMAL);
+
+  buf.textSize(11);
+  buf.fill(255, 255, 255, 150 * sin(p * PI));
+  buf.text("LABELS DISSOLVING / 标签失效中", PW / 2, PH - 58);
+
+  if (age >= REDEFINE_TRANSITION_DURATION) {
+    startPresenceStage(redefineTransitionWord);
+    changeStage(7);
+    revealUi('stage7UI');
+  }
+}
+
+function drawStageTransition(buf) {
+  const age = millis() - transitionStartedAt;
+  if (age < 0 || age > TRANSITION_DURATION) return;
+
+  const fade = 1 - age / TRANSITION_DURATION;
+  buf.noStroke();
+  buf.fill(0, 0, 0, 76 * fade);
+  buf.rect(0, 0, PW, PH);
+  buf.fill(130, 16, 20, 26 * fade);
+  buf.rect(0, 0, PW, PH);
+
+  const scanY = map(age, 0, TRANSITION_DURATION, 0, PH);
+  buf.fill(245, 220, 214, 42 * fade);
+  buf.rect(0, scanY, PW, 1.2);
+}
+
+function tremblingText(buf, txt, tx, ty, sz, alphaVal, intensity) {
+  let ox = random(-intensity, intensity); let oy = random(-intensity, intensity);
+  buf.fill(180, 30, 30, alphaVal * 0.5); buf.text(txt, tx + ox + 2, ty + oy + 2);
+  buf.fill(255, 255, 255, alphaVal); buf.text(txt, tx + ox, ty + oy);
+}
+
+function drawStage1(buf) {
+  buf.background(2, 2, 3);
+  buf.noStroke();
+
+  for (let i = 0; i < 4200; i++) {
+    const x = random(PW);
+    const y = random(PH);
+    const grain = random();
+    const size = grain > 0.965 ? 2 : 1;
+    const alpha = grain > 0.86 ? random(95, 210) : random(18, 80);
+    if (random() < 0.22) {
+      buf.fill(random(90, 180), random(12, 36), random(20, 42), alpha);
+    } else {
+      const v = random(70, 245);
+      buf.fill(v, v * random(0.78, 1), v * random(0.76, 0.98), alpha);
+    }
+    buf.rect(x, y, size, size);
+  }
+
+  for (let y = 0; y < PH; y += 5) {
+    buf.fill(255, 255, 255, random(3, 14));
+    buf.rect(0, y, PW, 1);
+  }
+
+  for (let i = 0; i < 16; i++) {
+    const y = random(PH);
+    const h = random(1, 3);
+    buf.fill(random(110, 220), random(15, 36), random(20, 46), random(20, 56));
+    buf.rect(random(-40, 80), y, random(PW * 0.45, PW * 1.1), h);
+  }
+
+  const pulse = 18 + 14 * sin(millis() * 0.003);
+  buf.fill(120, 12, 18, pulse);
+  buf.rect(0, 0, PW, PH);
+
+  const errorFade = constrain(1 - (millis() - cameraErrorAt) / 4600, 0, 1);
+  if (errorFade > 0) {
+    buf.textAlign(CENTER, CENTER);
+    buf.textSize(12);
+    tremblingText(buf, "Please allow camera access, then try again.", PW/2, PH - 56, 12, 230 * errorFade, 0.7);
+  }
+}
+
+function generateSocialLabels(input) {
+  const raw = input.trim();
+  const lexiconProfile = findIdentityLexiconProfile(raw);
+  if (lexiconProfile) return buildIdentityLexiconLabels(raw, lexiconProfile);
+
+  const socialProfile = findLocalProfile(raw, [...SOCIAL_NORM_PROFILES, ...EXTRA_SOCIAL_NORM_PROFILES]);
+  if (socialProfile) return buildProfileClassificationLabels(raw, socialProfile, "social");
+
+  const wordProfile = findLocalProfile(raw, [...GENERAL_WORD_PROFILES, ...EXTRA_GENERAL_WORD_PROFILES]);
+  if (wordProfile) return buildProfileClassificationLabels(raw, wordProfile, "semantic");
+
+  const inputClass = classifyLocalInput(raw);
+  return buildLocalClassificationLabels(raw, inputClass);
+}
+
+function findIdentityLexiconProfile(raw) {
+  return Object.entries(IDENTITY_LEXICON).find(([key, profile]) => {
+    return localInputMatches(raw, [key, ...(profile.aliases || [])]);
+  })?.[1] || null;
+}
+
+function buildIdentityLexiconLabels(raw, profile) {
+  if (profile.dimensions) return buildStructuredIdentityLabels(raw, profile);
+
+  const offset = Math.floor(Math.random() * 999);
+  const direct = profile.direct || [];
+  const socialReading = profile.socialReading || [];
+  const systemLabels = profile.systemLabels || [];
+  const mixedSource = uniqueLabels([...direct, ...socialReading, ...systemLabels]);
+  const templates = LOCAL_TEMPLATE_PHRASES.map((template, i) => {
+    const label = mixedSource[(i * 2 + offset) % mixedSource.length] || raw;
+    return template.replace("{label}", label);
+  });
+
+  return localShuffle(uniqueLabels([
+    `INPUT: ${raw}`,
+    `读取对象：${raw}`,
+    "DIRECT MEANING",
+    "SOCIAL READING",
+    "SYSTEM LABEL",
+    "直接含义",
+    "社会读取",
+    "系统标签",
+    ...pickLocalLabels(direct, 10, offset),
+    ...pickLocalLabels(socialReading, 10, offset + 7),
+    ...pickLocalLabels(systemLabels, 10, offset + 13),
+    ...templates,
+    ...pickLocalLabels(LOCAL_SYSTEM_PHRASES, 4, offset + 19)
+  ])).slice(0, 40);
+}
+
+function buildStructuredIdentityLabels(raw, profile) {
+  const offset = Math.floor(Math.random() * 999);
+  const dimensions = profile.dimensions || {};
+  const dimensionLabels = getStructuredDimensionLabels();
+  const dimensionOrder = getStructuredDimensionOrder();
+  const dimensionSequence = [];
+
+  dimensionOrder.forEach((dimensionName, index) => {
+    const labels = uniqueLabels(dimensions[dimensionName] || []);
+    if (!labels.length) return;
+    dimensionSequence.push(dimensionLabels[dimensionName] || dimensionName);
+    dimensionSequence.push(...pickDimensionLabels(labels, dimensionName === "cross_cultural" ? 4 : 3, offset + index * 5));
+  });
+
+  const sourceLabels = uniqueLabels([
+    ...(profile.direct || []),
+    ...dimensionOrder.flatMap(name => dimensions[name] || [])
+  ]);
+  const templates = LOCAL_TEMPLATE_PHRASES.map((template, i) => {
+    const label = sourceLabels[(i * 4 + offset) % sourceLabels.length] || raw;
+    return template.replace("{label}", label);
+  });
+
+  return uniqueLabels([
+    `ROLE: ${raw}`,
+    `身份：${raw}`,
+    "SOCIAL IDENTITY READING",
+    "STRUCTURED PROFILE",
+    "社会身份读取",
+    "结构化档案",
+    ...pickDimensionLabels(profile.direct || [], 5, offset + 2),
+    ...dimensionSequence,
+    ...templates.slice(0, 4)
+  ]).slice(0, 40);
+}
+
+function getStructuredDimensionLabels() {
+  return {
+    family_expectation: "FAMILY EXPECTATION / 家庭期待",
+    behavior_discipline: "BEHAVIOR DISCIPLINE / 行为规训",
+    moral_judgment: "MORAL JUDGMENT / 道德审判",
+    marriage_value: "MARRIAGE VALUE / 婚恋价值",
+    stigma: "STIGMA / 污名",
+    modern_subjectivity: "MODERN SUBJECTIVITY / 现代主体性",
+    cross_cultural: "CROSS-CULTURAL READING / 跨文化读取"
+  };
+}
+
+function getStructuredDimensionOrder() {
+  return [
+    "family_expectation",
+    "behavior_discipline",
+    "moral_judgment",
+    "marriage_value",
+    "stigma",
+    "cross_cultural",
+    "modern_subjectivity"
+  ];
+}
+
+function pickDimensionLabels(labels, count, offset = 0) {
+  const clean = uniqueLabels(labels.filter(Boolean));
+  if (!clean.length) return [];
+  return pickLocalLabels(clean, Math.min(count, clean.length), offset);
+}
+
+function normalizeForLocalMatch(value) {
+  return String(value).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+}
+
+function localInputMatches(raw, keywords) {
+  const normalized = normalizeForLocalMatch(raw);
+  return keywords.some(keyword => {
+    const key = normalizeForLocalMatch(keyword);
+    if (!key) return false;
+    const isShortLatinKey = /^[a-z0-9]+$/.test(key) && key.length <= 3;
+    if (isShortLatinKey) {
+      const boundary = new RegExp(`(^|[^a-z0-9])${escapeRegExp(key)}([^a-z0-9]|$)`);
+      return boundary.test(normalized);
+    }
+    return normalized.includes(key);
+  });
+}
+
+function classifyLocalInput(raw) {
+  if (localInputMatches(raw, LOCAL_INPUT_CLASSES.social)) return "social";
+  if (localInputMatches(raw, LOCAL_INPUT_CLASSES.emotional)) return "emotional";
+  if (localInputMatches(raw, LOCAL_INPUT_CLASSES.metaphor)) return "metaphor";
+  if (looksLikePersonalName(raw)) return "name";
+  return "unknown";
+}
+
+function buildLocalClassificationLabels(raw, inputClass) {
+  if (inputClass === "name") return buildLocalNameLabels(raw);
+  if (inputClass === "unknown") return buildOpenWordLabels(raw);
+
+  const banks = LOCAL_CATEGORY_BANKS[inputClass] || LOCAL_CATEGORY_BANKS.unknown;
+  const directLabels = [];
+  const offset = Math.floor(Math.random() * 999);
+
+  for (let i = 0; directLabels.length < 18; i++) {
+    const bankName = banks[i % banks.length];
+    const bank = LOCAL_LABEL_BANKS[bankName] || DEFAULT_LABELS;
+    directLabels.push(bank[(i + offset + bankName.length) % bank.length]);
+  }
+
+  const conflicts = LOCAL_CONFLICT_PAIRS.flat();
+  const phraseLabels = directLabels.concat(conflicts);
+  const templates = LOCAL_TEMPLATE_PHRASES.map((template, i) => {
+    const label = phraseLabels[(i * 3 + offset) % phraseLabels.length];
+    return template.replace("{label}", label);
+  });
+
+  const systemPhrases = pickLocalLabels(LOCAL_SYSTEM_PHRASES, 6, offset);
+  const mixed = uniqueLabels([
+    `INPUT: ${raw}`,
+    `读取对象：${raw}`,
+    ...systemPhrases,
+    ...directLabels,
+    ...conflicts,
+    ...templates
+  ]);
+
+  return localShuffle(mixed).slice(0, 40);
+}
+
+function findLocalProfile(raw, profiles) {
+  return profiles.find(profile => localInputMatches(raw, profile.keys));
+}
+
+function escapeRegExp(value) {
+  return String(value).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+function looksLikePersonalName(raw) {
+  const trimmed = raw.trim();
+  if (!trimmed || trimmed.length > 32) return false;
+  if (/[0-9@/#$%^&*_=+[\]{}<>]/.test(trimmed)) return false;
+
+  const compactChinese = trimmed.replace(/\s+/g, "");
+  if (/^[\u4e00-\u9fff]{2,4}$/.test(compactChinese)) {
+    const compound = CHINESE_COMPOUND_SURNAMES.some(surname => compactChinese.startsWith(surname));
+    return compound || CHINESE_SURNAME_STARTS.includes(compactChinese[0]);
+  }
+
+  const latinName = trimmed.replace(/\s+/g, " ");
+  if (/^[A-Za-z][A-Za-z'’-]{1,18}(\s+[A-Za-z][A-Za-z'’-]{1,18}){0,2}$/.test(latinName)) {
+    const tokens = normalizeForLocalMatch(latinName).split(/\s+/).map(token => token.replace(/['’-]/g, ""));
+    return tokens.every(token => token.length >= 2 && !COMMON_NON_NAME_WORDS.has(token));
+  }
+
+  return false;
+}
+
+function buildProfileClassificationLabels(raw, profile, mode) {
+  const offset = Math.floor(Math.random() * 999);
+  const inputTag = mode === "social" ? `ROLE: ${raw}` : `WORD: ${raw}`;
+  const base = mode === "social"
+    ? buildBalancedLabels(profile.labels, inputTag, profile.smallLang || IDENTITY_SMALL_LANGUAGE_LABELS)
+    : buildSemanticLabels(profile.labels, inputTag, profile.shadow || semanticShadowLabels(profile.labels), profile.smallLang || GENERIC_SMALL_LANGUAGE_LABELS);
+
+  const systemPhrases = pickLocalLabels(LOCAL_SYSTEM_PHRASES, mode === "social" ? 5 : 3, offset);
+  return localShuffle(uniqueLabels([
+    `INPUT: ${raw}`,
+    `读取对象：${raw}`,
+    ...systemPhrases,
+    ...base
+  ])).slice(0, 40);
+}
+
+function buildLocalNameLabels(raw) {
+  const offset = Math.floor(Math.random() * 999);
+  const nameLabels = uniqueLabels([
+    ...LOCAL_LABEL_BANKS.name,
+    ...LOCAL_LABEL_BANKS.presence,
+    ...NAME_SMALL_LANGUAGE_LABELS,
+    "NAME TRACE",
+    "CALLED WITHOUT SCORE",
+    "名字轨迹",
+    "被呼唤但不计分"
+  ]);
+  const directLabels = pickLocalLabels(nameLabels, 24, offset);
+  const templates = LOCAL_NAME_TEMPLATE_PHRASES.map((template, i) => {
+    const label = directLabels[(i * 2 + offset) % directLabels.length];
+    return template.replace("{label}", label);
+  });
+
+  return localShuffle(uniqueLabels([
+    `NAME: ${raw}`,
+    `名字：${raw}`,
+    "NAME RECORD OPEN",
+    "A NAME IS NOT A SCORE",
+    "姓名记录打开",
+    "名字不是评分",
+    ...directLabels,
+    ...templates
+  ])).slice(0, 38);
+}
+
+function buildOpenWordLabels(raw) {
+  const offset = Math.floor(Math.random() * 999);
+  const ascii = normalizeForLocalMatch(raw);
+  const openLabels = buildSemanticLabels(
+    inferOpenWordLabels(raw, ascii),
+    `WORD: ${raw}`,
+    ["未归类", "边缘", "回声", "漂移", "UNCLASSIFIED", "ECHO", "DRIFT"],
+    GENERIC_SMALL_LANGUAGE_LABELS
+  );
+  const openSystem = [
+    "OPEN READING",
+    "NO FIXED CATEGORY",
+    "SEMANTIC TRACE",
+    "开放读取",
+    "无固定分类",
+    "语义痕迹"
+  ];
+
+  return localShuffle(uniqueLabels([
+    `INPUT: ${raw}`,
+    `读取对象：${raw}`,
+    ...pickLocalLabels(openSystem, 5, offset),
+    ...openLabels
+  ])).slice(0, 38);
+}
+
+function pickLocalLabels(labels, count, offset = 0) {
+  const picked = [];
+  for (let i = 0; i < count; i++) {
+    picked.push(labels[(i + offset) % labels.length]);
+  }
+  return picked;
+}
+
+function localShuffle(labels) {
+  const arr = labels.slice();
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    const temp = arr[i];
+    arr[i] = arr[j];
+    arr[j] = temp;
+  }
+  return arr;
+}
+
+function normalizeDisplayLabel(label) {
+  let text = String(label || "").trim();
+  text = text.replace(/^(UK|USA|Italy|France|Spain):\s*/i, "");
+  return text.replace(/\s+/g, " ");
+}
+
+function isDisplayableFloatingLabel(label) {
+  const text = normalizeDisplayLabel(label);
+  if (!text || text.length > 24) return false;
+  if (/^(input|role|word|name)\s*:/i.test(text)) return false;
+  if (/^(身份|词语|名字|读取对象)：/.test(text)) return false;
+  if (/[。.!?]$/.test(text)) return false;
+  if (text.includes(" / ")) return false;
+  if (/^(SOCIAL IDENTITY READING|STRUCTURED PROFILE|SOCIAL EXPECTATION|OPEN READING|SEMANTIC TRACE|NAME RECORD OPEN|CLASSIFICATION ACTIVE|VALUE INDEX OPEN|PROFILE UNDER REVIEW|SOCIAL READING|ASSIGNED STATUS|SYSTEM INTERPRETATION)$/i.test(text)) return false;
+  if (/^(社会身份读取|结构化档案|社会期待|开放读取|语义痕迹|姓名记录打开|分类启动|价值索引打开|档案审核中|社会读取|状态分配|系统解释中)$/.test(text)) return false;
+  if (/^(You are|The system|Your value|A name|This is|The record)/i.test(text)) return false;
+  if (/^(你被期待|系统将|你的价值|名字被听见|这是名字|系统只能记录)/.test(text)) return false;
+  return true;
+}
+
+function classifyDisplayLanguage(label) {
+  const text = normalizeDisplayLabel(label);
+  const normalized = normalizeForLocalMatch(text);
+  if (/[\u4e00-\u9fff]/.test(text)) return "zh";
+  if (OTHER_LANGUAGE_MARKERS.some(marker => {
+    const key = normalizeForLocalMatch(marker);
+    return key.length <= 3 ? normalized === key : normalized.includes(key);
+  })) return "other";
+  if (/[^A-Za-z0-9\s'’-]/.test(text)) return "other";
+  return "en";
+}
+
+function pickLabelsOfLanguage(labels, lang, count, offset = 0) {
+  const candidates = uniqueLabels(labels.map(normalizeDisplayLabel).filter(isDisplayableFloatingLabel))
+    .filter(label => classifyDisplayLanguage(label) === lang);
+  if (!candidates.length || count <= 0) return [];
+  return pickLocalLabels(candidates, Math.min(count, candidates.length), offset);
+}
+
+function selectDisplayLabelsByLanguage(labels, fallbackLabels = []) {
+  const seed = Math.floor(Math.random() * 999);
+  const primaryPool = uniqueLabels([
+    ...labels.map(normalizeDisplayLabel),
+    ...fallbackLabels.map(normalizeDisplayLabel)
+  ]).filter(isDisplayableFloatingLabel);
+  const secondaryPool = uniqueLabels([
+    ...primaryPool,
+    ...DEFAULT_LABELS,
+    ...DISPLAY_OTHER_LANGUAGE_LABELS
+  ]).filter(isDisplayableFloatingLabel);
+
+  const pickExactLanguage = (lang, target, offset) => {
+    const primary = pickLabelsOfLanguage(primaryPool, lang, target, offset);
+    if (primary.length >= target) return primary.slice(0, target);
+    const additions = pickLabelsOfLanguage(secondaryPool, lang, target - primary.length, offset + 97)
+      .filter(label => !primary.some(item => item.toLowerCase() === label.toLowerCase()));
+    return uniqueLabels([...primary, ...additions]).slice(0, target);
+  };
+
+  const filled = [
+    ...pickExactLanguage("en", FLOATING_LANGUAGE_TARGETS.en, seed + 1),
+    ...pickExactLanguage("zh", FLOATING_LANGUAGE_TARGETS.zh, seed + 11),
+    ...pickExactLanguage("other", FLOATING_LANGUAGE_TARGETS.other, seed + 21)
+  ];
+
+  for (const label of secondaryPool) {
+    if (filled.length >= FLOATING_LABEL_COUNT) break;
+    if (!filled.some(item => item.toLowerCase() === label.toLowerCase())) filled.push(label);
+  }
+
+  return uniqueLabels(filled).slice(0, FLOATING_LABEL_COUNT);
+}
+
+function setActiveLabelStream(input) {
+  const generated = generateSocialLabels(input);
+  activeLabels = selectDisplayLabelsByLanguage(generated, [input]);
+  activeLabelStream = `${activeLabels.join(" ")} `;
+  activeSemioticEntry = buildSemioticEntry(input, generated);
+  activeSemioticStage = "";
+}
+
+function buildSemioticEntry(input, generatedLabels) {
+  const raw = String(input || "").trim();
+  const structuredProfile = findIdentityLexiconProfile(raw);
+  if (structuredProfile && structuredProfile.dimensions) {
+    return buildSemioticEntryFromStructuredProfile(raw, structuredProfile, generatedLabels);
+  }
+
+  const matched = Object.values(semioticLexicon).find(entry => {
+    return entry && entry.keys && localInputMatches(raw, entry.keys);
+  });
+  if (matched) return matched;
+
+  if (looksLikePersonalName(raw)) {
+    return buildSemioticNameEntry(raw, generatedLabels);
+  }
+
+  const inferred = inferOpenWordLabels(raw, normalizeForLocalMatch(raw));
+  return {
+    denotation: uniqueLabels([raw, `WORD: ${raw}`, `词语：${raw}`, ...semioticLexicon.default.denotation, ...inferred.slice(0, 8)]),
+    connotation: uniqueLabels([...semioticLexicon.default.connotation, ...inferred.slice(8, 22), ...generatedLabels.slice(0, 10)]),
+    systemReading: uniqueLabels([...semioticLexicon.default.systemReading, ...generatedLabels])
+  };
+}
+
+function buildSemioticNameEntry(raw, generatedLabels) {
+  return {
+    denotation: uniqueLabels([
+      raw,
+      `NAME: ${raw}`,
+      `名字：${raw}`,
+      "name",
+      "called",
+      "written",
+      "voice",
+      "名字",
+      "称呼",
+      "写下",
+      "发音"
+    ]),
+    connotation: uniqueLabels([
+      "remembered",
+      "signature",
+      "initial",
+      "heard",
+      "kept",
+      "private",
+      "记忆",
+      "签名",
+      "笔画",
+      "被听见",
+      "被保留",
+      "私人的",
+      ...generatedLabels.slice(0, 8)
+    ]),
+    systemReading: uniqueLabels([
+      "A NAME IS NOT A SCORE",
+      "CALLED WITHOUT SCORE",
+      "NO RANKING",
+      "NO ASSIGNED VALUE",
+      "名字不是评分",
+      "被呼唤但不计分",
+      "不排名",
+      "不指定价值",
+      ...generatedLabels
+    ])
+  };
+}
+
+function buildSemioticEntryFromStructuredProfile(raw, profile, generatedLabels) {
+  const dimensions = profile.dimensions || {};
+  const dimensionLabels = getStructuredDimensionLabels();
+  const socialExpectation = uniqueLabels([
+    ...(dimensions.family_expectation || []),
+    ...(dimensions.modern_subjectivity || []),
+    ...(dimensions.cross_cultural || [])
+  ]);
+  const systemReading = uniqueLabels([
+    dimensionLabels.behavior_discipline,
+    ...(dimensions.behavior_discipline || []),
+    dimensionLabels.moral_judgment,
+    ...(dimensions.moral_judgment || []),
+    dimensionLabels.marriage_value,
+    ...(dimensions.marriage_value || []),
+    dimensionLabels.stigma,
+    ...(dimensions.stigma || []),
+    ...generatedLabels.slice(0, 12)
+  ]);
+
+  return {
+    keys: profile.aliases || [],
+    denotation: uniqueLabels([
+      raw,
+      `ROLE: ${raw}`,
+      `身份：${raw}`,
+      ...(profile.direct || []),
+      "human social identity",
+      "社会身份"
+    ]),
+    connotation: uniqueLabels([
+      "SOCIAL EXPECTATION",
+      "社会期待",
+      ...socialExpectation,
+      ...generatedLabels.slice(0, 8)
+    ]),
+    systemReading
+  };
+}
+
+function getSemioticWordsForStage(stageName) {
+  const currentEntry = activeSemioticEntry || semioticLexicon.default;
+  let words = activeLabels;
+
+  if (stageName === "denotation") {
+    words = currentEntry.denotation;
+  }
+
+  if (stageName === "connotation") {
+    words = currentEntry.connotation;
+  }
+
+  if (stageName === "systemReading") {
+    words = currentEntry.systemReading;
+  }
+
+  if (stageName === "acceptRedefine") {
+    words = [
+      ...acceptWords,
+      ...redefineWords
+    ];
+  }
+
+  return selectDisplayLabelsByLanguage(uniqueLabels(words && words.length ? words : activeLabels), activeLabels);
+}
+
+function setFloatingWordsForSemioticStage(stageName, retarget = false) {
+  if (activeSemioticStage === stageName && !retarget) return;
+  activeSemioticStage = stageName;
+  const words = getSemioticWordsForStage(stageName);
+  floatingLabels.forEach((lb, i) => {
+    lb.word = words[i % words.length];
+    lb.lang = classifyDisplayLanguage(lb.word);
+    lb.size = getFloatingLabelSize(i, lb.lang, stageName);
+    if (retarget || stageName === "connotation" || stageName === "systemReading") {
+      lb.tx = random(90, PW - 90);
+      lb.ty = random(80, PH - 95);
+    }
+  });
+}
+
+function getFloatingLabelSize(index, lang, stageName) {
+  const base = stageName === "denotation" ? 16 : stageName === "connotation" ? 19 : 21;
+  const emphasis = index % 5 === 0 ? 7 : index % 3 === 0 ? 3 : 0;
+  const languageBoost = lang === "zh" ? 2 : lang === "other" ? 1 : 0;
+  return base + emphasis + languageBoost + random(-1.5, 1.5);
+}
+
+function inferOpenWordLabels(raw, ascii) {
+  const hasChinese = /[\u4e00-\u9fff]/.test(raw);
+  const hasLetters = /[a-z]/.test(ascii);
+  const hasDigits = /\d/.test(raw);
+  const lengthTags = raw.length <= 3 ? ["短词", "碎片", "符号", "SEED"] : raw.length >= 10 ? ["长词", "复合", "叙述", "ARCHIVE"] : ["词语", "命名", "轮廓", "TRACE"];
+  const materialTags = [
+    "未知", "描述", "联想", "形状", "声音", "颜色", "质地", "情绪", "场景", "关系", "痕迹", "口音", "边界", "触感", "温度", "方向",
+    "UNKNOWN", "DESCRIPTION", "ASSOCIATION", "TEXTURE", "SIGNAL", "CONTEXT", "TRACE", "TONE", "SURFACE", "MATERIAL", "ORBIT", "FRAGMENT",
+    "PALABRA", "SEÑAL", "FORMA", "MÉMOIRE", "NENO", "HUA", "KUPU", "SALITA", "HITZ", "SUTI", "SÕNA", "VĀRDS", "JINA", "INGOA", "PANGALAN"
+  ];
+  if (hasChinese) materialTags.push("汉字", "语义", "象形");
+  if (hasLetters) materialTags.push("LETTER", "VOICE", "NOMBRE");
+  if (hasDigits) materialTags.push("NUMBER", "COUNT", "序列");
+  return [...lengthTags, ...materialTags];
+}
+
+function buildBalancedLabels(base, inputTag, smallLangLabels = []) {
+  const cleanBase = uniqueLabels(base.filter(Boolean));
+  const positives = uniqueLabels([
+    ...cleanBase.filter(label => !isNegativeLabel(label)).slice(0, 4),
+    ...smallLangLabels,
+    ...POSITIVE_BALANCE_LABELS,
+    ...cleanBase.filter(label => !isNegativeLabel(label)).slice(4),
+    inputTag,
+    "NAMED",
+    "SEEN"
+  ]);
+  const negatives = uniqueLabels([
+    ...cleanBase.filter(label => isNegativeLabel(label)),
+    ...NEGATIVE_BALANCE_LABELS,
+    "ASSESSED",
+    "MEASURED"
+  ]);
+
+  const totalCount = 26;
+  const positiveCount = 16;
+  const negativeCount = totalCount - positiveCount;
+  const positivePicked = pickCycled(positives, positiveCount);
+  const negativePicked = pickCycled(negatives, negativeCount);
+  return interleaveLabels(positivePicked, negativePicked);
+}
+
+function buildSemanticLabels(base, inputTag, shadowLabels = [], smallLangLabels = []) {
+  const cleanBase = uniqueLabels(base.filter(Boolean));
+  const semanticLight = uniqueLabels([
+    ...cleanBase.slice(0, 4),
+    ...smallLangLabels,
+    ...cleanBase.slice(4),
+    inputTag,
+    "NAMED",
+    "SEEN"
+  ]);
+  const semanticShadow = uniqueLabels([
+    ...shadowLabels,
+    "边缘",
+    "阴影"
+  ]);
+
+  const lightPicked = pickCycled(semanticLight, 20);
+  const shadowPicked = pickCycled(semanticShadow, 5);
+  return interleaveSemanticLabels(lightPicked, shadowPicked);
+}
+
+function semanticShadowLabels(labels) {
+  const joined = labels.join(" ").toLowerCase();
+  if (joined.includes("水") || joined.includes("water")) return ["溺水", "深渊", "失温", "DROWN", "ABISMO"];
+  if (joined.includes("火") || joined.includes("fire")) return ["烧灼", "灰烬", "失控", "BURN", "CENIZA"];
+  if (joined.includes("梦") || joined.includes("dream")) return ["醒来", "遗忘", "裂缝", "FORGOTTEN", "SUEÑO ROTO"];
+  return ["过度", "陌生", "失衡", "SHADOW", "BORDE"];
+}
+
+function uniqueLabels(labels) {
+  const seen = new Set();
+  return labels.filter(label => {
+    const key = String(label).toLowerCase();
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+}
+
+function pickCycled(labels, count) {
+  const pool = labels.length ? labels : DEFAULT_LABELS;
+  const offset = floor(random(pool.length));
+  const picked = [];
+  for (let i = 0; i < count; i++) picked.push(pool[(i + offset) % pool.length]);
+  return picked;
+}
+
+function interleaveLabels(a, b) {
+  const out = [];
+  let ai = 0;
+  let bi = 0;
+  while (ai < a.length || bi < b.length) {
+    if (ai < a.length) out.push(a[ai++]);
+    if (ai < a.length && (out.length % 5 === 1 || bi >= b.length)) out.push(a[ai++]);
+    if (bi < b.length) out.push(b[bi++]);
+  }
+  return out;
+}
+
+function interleaveSemanticLabels(a, b) {
+  const out = [];
+  let ai = 0;
+  let bi = 0;
+  while (ai < a.length || bi < b.length) {
+    for (let j = 0; j < 4 && ai < a.length; j++) out.push(a[ai++]);
+    if (bi < b.length) out.push(b[bi++]);
+  }
+  return out;
+}
+
+function isNegativeLabel(label) {
+  const s = String(label).toLowerCase();
+  const negatives = [
+    "不", "无", "失", "脆弱", "规训", "压抑", "顺从", "依赖", "牺牲", "沉默", "安分", "替代", "焦虑", "恐惧", "悲伤", "愤怒", "危险", "孤立", "裂缝", "束缚", "失控", "沉重", "噪声", "阴影", "可控", "可替代", "被凝视", "被消费", "被评判",
+    "unstable", "replaceable", "obedient", "compliant", "dependent", "judged", "fragile", "anxious", "fear", "grief", "rage", "danger", "controlled", "burden", "shadow", "void",
+    "miedo", "sombra", "herida", "peur", "vide", "triste", "melancol"
+  ];
+  return negatives.some(token => s.includes(token));
+}
+
+function resetToStart() {
+  changeStage(1);
+  userWord = "";
+  redefinedWord = "";
+  floatingLabels = [];
+  renderError = "";
+  stage5UiShown = false;
+  presenceReady = false;
+  presenceParticles = [];
+  presenceTargets = [];
+  presenceQuestionTargets = [];
+  presenceQuestionReady = false;
+  presenceWord = "";
+  redefineTransitionWord = "";
+  redefineTransitionStart = 0;
+  activeLabels = DEFAULT_LABELS.slice();
+  activeLabelStream = `${DEFAULT_LABELS.join(" ")} `;
+  activeSemioticEntry = semioticLexicon.default;
+  activeSemioticStage = "";
+
+  document.getElementById("wordInput").value = "";
+  document.getElementById("redefineInput").value = "";
+  updateEntryControls();
+  updateRedefineControls();
+  ["stage4UI", "stage5UI", "stage6UI", "stage7UI"].forEach(id => {
+    hideUi(id);
+  });
+  if (isHttpProjectionMode()) {
+    hideUi("stage1UI");
+    initRemoteInput();
+  } else {
+    revealUi("stage1UI");
+    setTimeout(() => document.getElementById("wordInput").focus(), 0);
+  }
+}
+
+function drawStage2(buf) {
+  const elapsed = millis() - timer;
+  const progress = constrain(elapsed / 2600, 0, 1);
+  const dots = ".".repeat(floor(millis() / 360) % 4);
+
+  buf.textAlign(CENTER, CENTER);
+  buf.textSize(16);
+  tremblingText(buf, `Generating social definition${dots}`, PW/2, PH/2 - 10, 16, 210, 1);
+
+  buf.noStroke();
+  buf.fill(255, 255, 255, 34);
+  buf.rect(PW/2 - 92, PH/2 + 21, 184, 2);
+  buf.fill(190, 34, 38, 180);
+  buf.rect(PW/2 - 92, PH/2 + 21, 184 * progress, 2);
+
+  if (elapsed > 2500 && (isAiReady || cameraStarted || videoElement.readyState >= 2)) { 
+    changeStage(3);
+    floatingLabels = [];
+    let words = getSemioticWordsForStage("denotation");
+    for(let i=0; i<FLOATING_LABEL_COUNT; i++) {
+      const word = words[i % words.length];
+      const lang = classifyDisplayLanguage(word);
+      floatingLabels.push({
+        word,
+        lang,
+        size: getFloatingLabelSize(i, lang, "denotation"),
+        x: random(PW),
+        y: random(PH),
+        tx: random(90, PW-90),
+        ty: random(78, PH-95),
+        a: 0
+      });
+    }
+    setFloatingWordsForSemioticStage("denotation");
+  }
+}
+
+function drawStage3(buf) {
+  const elapsed = millis() - timer;
+  const semioticStage = elapsed < 1300
+    ? "denotation"
+    : elapsed < 3000
+      ? "connotation"
+      : "systemReading";
+  setFloatingWordsForSemioticStage(semioticStage);
+
+  buf.textAlign(CENTER, CENTER); buf.textSize(42); tremblingText(buf, userWord, PW/2, PH/2, 42, 70, 2);
+  floatingLabels.forEach(lb => {
+    lb.a = min(lb.a + 2, 200); lb.x = lerp(lb.x, lb.tx, 0.02); lb.y = lerp(lb.y, lb.ty, 0.02);
+    const pulseSize = lb.size + sin(frameCount * 0.045 + lb.x * 0.03) * 1.8;
+    buf.textSize(pulseSize);
+    tremblingText(buf, lb.word, lb.x, lb.y, pulseSize, lb.a, 0.55);
+  });
+  if (millis() - timer > 4000 && stage === 3) {
+    changeStage(4);
+    setFloatingWordsForSemioticStage("acceptRedefine", true);
+    sendRemoteState("decision", { word: userWord });
+    revealUi('stage4UI');
+  }
+}
+
+function drawStage4Text(buf) {
+  const fade = constrain((millis() - timer) / 900, 0, 1);
+  buf.textSize(14);
+  tremblingText(buf, "你接受这个定义吗？", PW/2, PH - 92, 14, 245 * fade, 1);
+  buf.textSize(13);
+  tremblingText(buf, "Do you accept this definition?", PW/2, PH - 68, 13, 220 * fade, 0.9);
+}
+function drawStage5(buf) {
+  buf.textAlign(CENTER, CENTER);
+
+  const elapsed = millis() - timer;
+  const oldFade = constrain(1 - elapsed / 2200, 0, 1);
+  const inputDelay = 1450;
+  const typed = document.getElementById('redefineInput').value.trim();
+  const typedProgress = constrain(typed.length / 16, 0, 1);
+  const timeReveal = constrain((elapsed - inputDelay) / 5200, 0, 0.32);
+  const reveal = constrain(timeReveal + typedProgress * 0.9, 0, 1);
+
+  drawRejectedLabels(buf, oldFade);
+  drawPresenceSilhouette(buf, reveal, 0.78, typedProgress);
+
+  if (elapsed > inputDelay && !stage5UiShown) {
+    stage5UiShown = true;
+    revealUi('stage5UI');
+    updateRedefineControls();
+    document.getElementById('redefineInput').focus();
+    sendRemoteState("redefine-input", { word: userWord });
+  }
+
+  const promptAlpha = map(constrain((elapsed - 900) / 1200, 0, 1), 0, 1, 0, 220);
+  buf.textSize(14);
+  tremblingText(buf, "You may leave a word. It will not be scored.", PW/2, PH/2 - 118, 13, promptAlpha, 0.7);
+  buf.textSize(12);
+  tremblingText(buf, "你可以留下一个词，但它不会成为评分。", PW/2, PH/2 - 94, 12, promptAlpha * 0.82, 0.6);
+}
+
+function drawRejectedLabels(buf, fade) {
+  if (fade <= 0) return;
+  buf.textAlign(CENTER, CENTER);
+  buf.textSize(30);
+  tremblingText(buf, userWord, PW/2, PH/2, 30, 50 * fade, 2.6 * fade);
+  floatingLabels.forEach((lb, i) => {
+    const driftX = sin(millis() * 0.001 + i) * 16 * (1 - fade);
+    const driftY = -42 * (1 - fade) + cos(millis() * 0.0013 + i) * 8;
+    const size = (lb.size || 18) + sin(frameCount * 0.04 + i) * 1.5;
+    buf.textSize(size);
+    tremblingText(buf, lb.word, lb.x + driftX, lb.y + driftY, size, lb.a * fade, 0.8 + (1 - fade) * 1.5);
+  });
+}
+
+function drawEmergingPortrait(buf, reveal, typed, includeFace = false) {
+  const ghost = constrain(0.16 + reveal * 0.98, 0.16, 1);
+  const glyphSource = ((typed && typed !== "/") ? `${typed} ` : "SELF ");
+  let counter = 0;
+
+  cameraBuffer.background(0);
+  if (videoElement.readyState >= 2) {
+    cameraBuffer.drawingContext.drawImage(videoElement, 0, 0, PW, PH);
+  }
+  cameraBuffer.loadPixels();
+
+  segmentationBuffer.background(0);
+  if (segmentationMask) {
+    segmentationBuffer.drawingContext.drawImage(segmentationMask, 0, 0, PW, PH);
+  }
+  segmentationBuffer.loadPixels();
+
+  if (segmentationMask) {
+    const bodyStep = floor(map(reveal, 0, 1, 11, 5));
+    const cutoff = map(reveal, 0, 1, 190, 32);
+    for (let y = 0; y < PH; y += bodyStep) {
+      for (let sx = 0; sx < PW; sx += bodyStep) {
+        const person = maskValueAt(sx, y);
+        if (person < cutoff || random() > ghost) continue;
+
+        const dx = PW - 1 - sx;
+        const vidIdx = (sx + y * PW) * 4;
+        const bright = (cameraBuffer.pixels[vidIdx] + cameraBuffer.pixels[vidIdx + 1] + cameraBuffer.pixels[vidIdx + 2]) / 3;
+        const edge = abs(person - maskValueAt(sx + bodyStep, y)) + abs(person - maskValueAt(sx, y + bodyStep));
+        const alpha = map(person, cutoff, 255, 55, 245 * reveal, true);
+        const white = edge > 32;
+        const ch = glyphSource[counter % glyphSource.length];
+
+        if (white) {
+          drawGlyph(buf, ch, dx, y, 8.5 + reveal * 2, 255, 232, 226, min(255, alpha + 58), 0.28);
+        } else {
+          const tone = map(bright, 20, 230, 105, 220, true);
+          drawGlyph(buf, ch, dx, y, 7.2 + reveal * 1.2, tone, 34, 34, alpha, 0.22);
+        }
+        counter++;
+      }
+    }
+  }
+
+  if (includeFace && faceLandmarks && reveal > 0.05) {
+    const faceAlpha = 65 + reveal * 190;
+    counter = drawLandmarkPath(buf, faceLandmarks, FACE_OVAL, 7 + reveal * 3, [242, 210, 206, faceAlpha, 0.25], 6 - reveal * 2, counter);
+    counter = drawLandmarkPath(buf, faceLandmarks, LEFT_EYE, 6.5 + reveal * 2.5, [255, 228, 222, faceAlpha, 0.2], 5 - reveal, counter);
+    counter = drawLandmarkPath(buf, faceLandmarks, RIGHT_EYE, 6.5 + reveal * 2.5, [255, 228, 222, faceAlpha, 0.2], 5 - reveal, counter);
+    counter = drawLandmarkPath(buf, faceLandmarks, OUTER_LIPS, 6 + reveal * 2.2, [245, 150, 150, 60 + reveal * 180, 0.18], 5 - reveal, counter);
+    counter = drawLandmarkPath(buf, faceLandmarks, NOSE_RIDGE, 6 + reveal * 2.2, [245, 210, 205, 55 + reveal * 175, 0.18], 5 - reveal, counter);
+  }
+}
+
+function drawStage6Error(buf) {
+  buf.textAlign(CENTER, CENTER);
+  buf.textSize(14);
+  buf.fill(220, 55, 55);
+  buf.text("VISION RENDER INTERRUPTED.", PW/2, PH/2 - 12);
+  buf.textSize(10);
+  buf.fill(180, 120, 120);
+  buf.text(renderError.slice(0, 80), PW/2, PH/2 + 14);
+}
+
+const FACE_OVAL = [10,338,297,332,284,251,389,356,454,323,361,288,397,365,379,378,400,377,152,148,176,149,150,136,172,58,132,93,234,127,162,21,54,103,67,109,10];
+const LEFT_EYE = [33,246,161,160,159,158,157,173,133,155,154,153,145,144,163,7,33];
+const RIGHT_EYE = [263,466,388,387,386,385,384,398,362,382,381,380,374,373,390,249,263];
+const OUTER_LIPS = [61,146,91,181,84,17,314,405,321,375,291,308,324,318,402,317,14,87,178,88,95,185,40,39,37,0,267,269,270,409,291];
+const INNER_LIPS = [78,191,80,81,82,13,312,311,310,415,308,324,318,402,317,14,87,178,88,95,78];
+const NOSE_RIDGE = [168,6,197,195,5,4,1,19,94,2];
+const LEFT_BROW = [70,63,105,66,107,55,65,52,53,46];
+const RIGHT_BROW = [300,293,334,296,336,285,295,282,283,276];
+const POSE_CONNECTIONS_LOCAL = [
+  [11,12], [11,13], [13,15], [12,14], [14,16],
+  [11,23], [12,24], [23,24], [23,25], [25,27], [27,31],
+  [24,26], [26,28], [28,32], [15,17], [16,18]
+];
+const HAND_CONNECTIONS_LOCAL = [
+  [0,1], [1,2], [2,3], [3,4],
+  [0,5], [5,6], [6,7], [7,8],
+  [0,9], [9,10], [10,11], [11,12],
+  [0,13], [13,14], [14,15], [15,16],
+  [0,17], [17,18], [18,19], [19,20],
+  [5,9], [9,13], [13,17]
+];
+
+function glyphAt(index) {
+  return activeLabelStream[index % activeLabelStream.length];
+}
+
+function mirroredPoint(lm) {
+  return { x: (1 - lm.x) * PW, y: lm.y * PH, z: lm.z || 0, visibility: lm.visibility === undefined ? 1 : lm.visibility };
+}
+
+function drawGlyph(buf, ch, x, y, size, r, g, b, a, jitter = 0) {
+  if (jitter > 0) {
+    x += random(-jitter, jitter);
+    y += random(-jitter, jitter);
+  }
+  buf.textSize(size);
+  buf.fill(r, g, b, a);
+  buf.text(ch, x, y);
+}
+
+function maskValueAt(x, y) {
+  x = constrain(floor(x), 0, PW - 1);
+  y = constrain(floor(y), 0, PH - 1);
+  const idx = (x + y * PW) * 4;
+  return Math.max(
+    segmentationBuffer.pixels[idx],
+    segmentationBuffer.pixels[idx + 1],
+    segmentationBuffer.pixels[idx + 2]
+  );
+}
+
+function drawTextLine(buf, a, b, size, color, spacing, counterStart) {
+  const dx = b.x - a.x;
+  const dy = b.y - a.y;
+  const distLen = sqrt(dx * dx + dy * dy);
+  let counter = counterStart;
+  if (distLen < 1) return counter;
+  const steps = max(2, floor(distLen / spacing));
+  for (let i = 0; i <= steps; i++) {
+    const t = i / steps;
+    const x = lerp(a.x, b.x, t);
+    const y = lerp(a.y, b.y, t);
+    drawGlyph(buf, glyphAt(counter), x, y, size, color[0], color[1], color[2], color[3], color[4] || 0);
+    counter++;
+  }
+  return counter;
+}
+
+function drawLandmarkPath(buf, landmarks, indices, size, color, spacing, counterStart) {
+  let counter = counterStart;
+  for (let i = 0; i < indices.length - 1; i++) {
+    const a = landmarks[indices[i]];
+    const b = landmarks[indices[i + 1]];
+    if (!a || !b) continue;
+    counter = drawTextLine(buf, mirroredPoint(a), mirroredPoint(b), size, color, spacing, counter);
+  }
+  return counter;
+}
+
+function drawHandMesh(buf, landmarks, counterStart) {
+  let counter = counterStart;
+  if (!landmarks) return counter;
+  for (let i = 0; i < HAND_CONNECTIONS_LOCAL.length; i++) {
+    const pair = HAND_CONNECTIONS_LOCAL[i];
+    const a = landmarks[pair[0]];
+    const b = landmarks[pair[1]];
+    if (!a || !b) continue;
+    counter = drawTextLine(buf, mirroredPoint(a), mirroredPoint(b), 7.8, [235, 175, 170, 230, 0.18], 4.2, counter);
+  }
+  for (let i = 0; i < landmarks.length; i++) {
+    const p = mirroredPoint(landmarks[i]);
+    drawGlyph(buf, glyphAt(counter), p.x, p.y, 8.5, 255, 210, 205, 235, 0.25);
+    counter++;
+  }
+  return counter;
+}
+
+function drawReadableWordBody(buf, maskCutoff) {
+  if (!segmentationMask || activeLabels.length === 0) return;
+
+  const elapsed = millis() - timer;
+  const gather = constrain(elapsed / 2600, 0, 1);
+  const settle = constrain((elapsed - 650) / 2600, 0, 1);
+  const easeGather = 1 - pow(1 - gather, 3);
+  const easeSettle = 1 - pow(1 - settle, 3);
+  const breathe = sin(millis() * 0.0025) * 1.2;
+  const orbit = max(0, 1 - settle);
+  let labelIndex = 0;
+
+  buf.textAlign(CENTER, CENTER);
+  for (let y = 44; y < PH - 46; y += 28) {
+    let runStart = -1;
+    for (let sx = 0; sx <= PW; sx += 6) {
+      const inside = sx < PW && maskValueAt(sx, y) >= maskCutoff;
+      if (inside && runStart < 0) runStart = sx;
+      if ((!inside || sx >= PW) && runStart >= 0) {
+        const runEnd = sx - 6;
+        const runWidth = runEnd - runStart;
+        if (runWidth > 54) {
+          const mirroredCenter = PW - 1 - (runStart + runEnd) * 0.5;
+          const seed = labelIndex * 12.989 + y * 0.078;
+          const driftX = cos(seed) * 230;
+          const driftY = sin(seed * 1.37) * 155;
+          const orbitX = cos(millis() * 0.0011 + seed) * 34 * orbit;
+          const orbitY = sin(millis() * 0.0014 + seed) * 20 * orbit;
+          const bodyX = mirroredCenter + orbitX;
+          const bodyY = y + orbitY + breathe;
+          const targetX = mirroredCenter + sin(millis() * 0.0018 + seed) * 1.5;
+          const targetY = y + breathe;
+          const gatheredX = lerp(PW / 2 + driftX, bodyX, easeGather);
+          const gatheredY = lerp(PH / 2 + driftY, bodyY, easeGather);
+          const x = lerp(gatheredX, targetX, easeSettle);
+          const yy = lerp(gatheredY, targetY, easeSettle);
+          const word = activeLabels[labelIndex % activeLabels.length];
+          const size = runWidth > 170 ? 16 : runWidth > 100 ? 14 : 12;
+          const alpha = map(gather, 0, 1, 34, 235);
+
+          buf.textSize(size);
+          buf.fill(0, 0, 0, alpha * 0.68);
+          buf.text(word, x + 1.8, yy + 1.8);
+          buf.fill(170, 26, 30, alpha * 0.42);
+          buf.text(word, x + 0.8, yy + 0.8);
+          buf.fill(245, 224, 218, alpha);
+          buf.text(word, x, yy);
+          labelIndex++;
+        }
+        runStart = -1;
+      }
+    }
+  }
+}
+
+// 统一算法：身体分割负责动作面，姿态骨架负责动作方向，脸部网格负责完整表情。
+function drawStage6UnifiedGrid(buf, thresh) {
+  buf.textAlign(CENTER, CENTER);
+
+  cameraBuffer.background(0);
+  if (videoElement.readyState >= 2) {
+    cameraBuffer.drawingContext.drawImage(videoElement, 0, 0, PW, PH);
+  }
+  cameraBuffer.loadPixels();
+
+  segmentationBuffer.background(0);
+  if (segmentationMask) {
+    segmentationBuffer.drawingContext.drawImage(segmentationMask, 0, 0, PW, PH);
+  }
+  segmentationBuffer.loadPixels();
+
+  let charCounter = 0;
+  const maskCutoff = map(Number(thresh), 0, 255, 150, 16);
+  const bodyStep = 7;
+
+  if (segmentationMask) {
+    for (let y = 0; y < PH; y += bodyStep) {
+      for (let sx = 0; sx < PW; sx += bodyStep) {
+        const person = maskValueAt(sx, y);
+        if (person < maskCutoff) continue;
+
+        const dx = PW - 1 - sx;
+        const vidIdx = (sx + y * PW) * 4;
+        const bright = (cameraBuffer.pixels[vidIdx] + cameraBuffer.pixels[vidIdx + 1] + cameraBuffer.pixels[vidIdx + 2]) / 3;
+        const edge = abs(person - maskValueAt(sx + bodyStep, y)) + abs(person - maskValueAt(sx, y + bodyStep));
+        const innerTone = map(bright, 20, 230, 90, 210, true);
+        const alpha = map(person, maskCutoff, 255, 95, 230, true);
+
+        if (edge > 45) {
+          drawGlyph(buf, glyphAt(charCounter), dx, y, 8.5, 210, 190, 185, 240, 0.3);
+        } else {
+          drawGlyph(buf, glyphAt(charCounter), dx, y, 7.5, innerTone, 22, 22, alpha, 0.25);
+        }
+        charCounter++;
+      }
+    }
+    drawReadableWordBody(buf, maskCutoff);
+  }
+
+  if (poseLandmarks) {
+    for (let i = 0; i < POSE_CONNECTIONS_LOCAL.length; i++) {
+      const pair = POSE_CONNECTIONS_LOCAL[i];
+      const a = poseLandmarks[pair[0]];
+      const b = poseLandmarks[pair[1]];
+      if (!a || !b || (a.visibility !== undefined && a.visibility < 0.45) || (b.visibility !== undefined && b.visibility < 0.45)) continue;
+      charCounter = drawTextLine(buf, mirroredPoint(a), mirroredPoint(b), 9.5, [220, 205, 200, 245, 0.2], 6, charCounter);
+    }
+
+    for (let i = 0; i < poseLandmarks.length; i++) {
+      const lm = poseLandmarks[i];
+      if (!lm || (lm.visibility !== undefined && lm.visibility < 0.5)) continue;
+      if (![11,12,13,14,15,16,23,24,25,26,27,28].includes(i)) continue;
+      const p = mirroredPoint(lm);
+      drawGlyph(buf, glyphAt(charCounter), p.x, p.y, 12, 255, 220, 218, 250, 0.4);
+      charCounter++;
+    }
+  }
+
+  charCounter = drawHandMesh(buf, leftHandLandmarks, charCounter);
+  charCounter = drawHandMesh(buf, rightHandLandmarks, charCounter);
+
+  if (faceLandmarks) {
+    charCounter = drawLandmarkPath(buf, faceLandmarks, FACE_OVAL, 10, [238, 208, 205, 255, 0.25], 5, charCounter);
+    charCounter = drawLandmarkPath(buf, faceLandmarks, LEFT_EYE, 9, [255, 230, 225, 255, 0.2], 4, charCounter);
+    charCounter = drawLandmarkPath(buf, faceLandmarks, RIGHT_EYE, 9, [255, 230, 225, 255, 0.2], 4, charCounter);
+    charCounter = drawLandmarkPath(buf, faceLandmarks, OUTER_LIPS, 8.5, [245, 160, 160, 250, 0.2], 4, charCounter);
+    charCounter = drawLandmarkPath(buf, faceLandmarks, INNER_LIPS, 7.5, [255, 205, 205, 230, 0.15], 4, charCounter);
+    charCounter = drawLandmarkPath(buf, faceLandmarks, NOSE_RIDGE, 8.5, [245, 210, 205, 245, 0.18], 4.5, charCounter);
+    charCounter = drawLandmarkPath(buf, faceLandmarks, LEFT_BROW, 8, [230, 125, 125, 230, 0.15], 4.5, charCounter);
+    charCounter = drawLandmarkPath(buf, faceLandmarks, RIGHT_BROW, 8, [230, 125, 125, 230, 0.15], 4.5, charCounter);
+
+    for (let i = 0; i < faceLandmarks.length; i++) {
+      const lm = faceLandmarks[i];
+      const p = mirroredPoint(lm);
+      if (p.x < 0 || p.x >= PW || p.y < 0 || p.y >= PH) continue;
+      const depth = constrain(map(p.z, -0.09, 0.08, 1, 0), 0, 1);
+      const size = map(depth, 0, 1, 5.5, 11.5);
+      const pale = map(depth, 0, 1, 95, 245);
+      const red = map(depth, 0, 1, 125, 255);
+      const alpha = map(depth, 0, 1, 145, 255);
+      drawGlyph(buf, glyphAt(charCounter), p.x, p.y, size, red, pale * 0.72, pale * 0.72, alpha, 0.35);
+      charCounter++;
+    }
+  } else if (segmentationMask) {
+    buf.textSize(14); buf.fill(180, 30, 30);
+    buf.text("SEARCHING FOR FACE TARGET...", PW/2, PH/2);
+  }
+
+  if (!segmentationMask && !faceLandmarks) {
+    if (videoElement.readyState >= 2) {
+      for (let y = 0; y < PH; y += 8) {
+        for (let sx = 0; sx < PW; sx += 8) {
+          const idx = (sx + y * PW) * 4;
+          const bright = (cameraBuffer.pixels[idx] + cameraBuffer.pixels[idx + 1] + cameraBuffer.pixels[idx + 2]) / 3;
+          if (bright < thresh) {
+            drawGlyph(buf, glyphAt(charCounter), PW - 1 - sx, y, 8, 160, 20, 20, 180, 0.2);
+            charCounter++;
+          }
+        }
+      }
+    }
+    buf.textSize(14); buf.fill(180, 30, 30);
+    buf.text("SEARCHING FOR BIOMETRIC TARGET...", PW/2, PH/2);
+  }
+
+  buf.textSize(14);
+  tremblingText(buf, "IDENTITY INCORPORATED.", PW/2, PH - 40, 14, 255, 1.5);
+}
+
+function drawStage7(buf) {
+  buf.textAlign(CENTER, CENTER);
+
+  if (!presenceReady) startPresenceStage(redefinedWord);
+
+  const t = (millis() - presenceStartTime) / 1000;
+  const fullPortraitAt = 6.8;
+  const portraitHoldUntil = fullPortraitAt + 2.0;
+  const loosenStart = portraitHoldUntil;
+  const gatherStart = loosenStart + 1.45;
+  const loosen = easeInOutCubic(constrain((t - loosenStart) / 2.2, 0, 1));
+  const gather = easeInOutCubic(constrain((t - gatherStart) / 4.0, 0, 1));
+  const portraitPresence = 1 - 0.62 * gather;
+  const questionActive = t > loosenStart;
+
+  drawPresenceFinalBackground(buf);
+
+  const labelFade = constrain(1 - t / 1.4, 0, 1);
+  drawRejectedLabels(buf, labelFade);
+
+  if (!questionActive && (frameCount % 20 === 0 || presenceTargets.length === 0)) {
+    presenceTargets = getPresenceTargets(presenceParticles.length);
+    assignPresenceTargets();
+  }
+
+  const cameraReveal = easeInOutCubic(constrain((t - 4.6) / 2.2, 0, 1));
+  const codeFade = 1 - cameraReveal;
+
+  drawPresenceSilhouette(buf, constrain(t / 4.2, 0, 1), codeFade, 1);
+  drawSelfWordIntoBody(buf, t, codeFade);
+  drawPresenceLandmarkHints(buf, t, codeFade);
+  drawPresenceCameraImage(buf, cameraReveal, portraitPresence, loosen);
+  drawPresenceSystemText(buf, t);
+
+  if (t > 5.8) drawSelfAuthoredFinal(buf, t, 1 - gather);
+  if (questionActive) drawPresenceQuestionTransition(buf, t, loosenStart, gatherStart, loosen, gather);
+}
+
+function startPresenceStage(word) {
+  presenceWord = word && word.trim().length > 0 ? word.trim() : "I am";
+  presenceStartTime = millis();
+  presenceParticles = [];
+  presenceTargets = [];
+  presenceQuestionTargets = [];
+  presenceQuestionReady = false;
+  presenceReady = true;
+
+  for (let i = 0; i < 860; i++) {
+    presenceParticles.push({
+      x: random(-150, PW + 150),
+      y: random(-140, PH + 140),
+      tx: PW / 2,
+      ty: PH / 2,
+      qx: PW / 2,
+      qy: PH / 2,
+      floatX: random(-80, 80),
+      floatY: random(-70, 70),
+      delay: random(0, 2.5),
+      size: random(7, 12),
+      alpha: 0,
+      rot: random(-0.15, 0.15),
+      word: presenceWord
+    });
+  }
+}
+
+function drawPresenceFinalBackground(buf) {
+  buf.background(3, 0, 8);
+  buf.noStroke();
+  for (let i = 0; i < 120; i++) {
+    const c = presenceColor(i + frameCount * 0.04, random(8, 24));
+    buf.fill(c[0], c[1], c[2], c[3]);
+    buf.circle(random(PW), random(PH), random(1, 3));
+  }
+  buf.noFill();
+  for (let r = 0; r < 8; r++) {
+    const c = presenceColor(r, 9);
+    buf.stroke(c[0], c[1], c[2], c[3]);
+    buf.rect(r * 8, r * 8, PW - r * 16, PH - r * 16);
+  }
+}
+
+function presenceColor(seed, alpha = 255) {
+  const c = PRESENCE_COLOR_PALETTE[Math.abs(Math.floor(seed)) % PRESENCE_COLOR_PALETTE.length];
+  return [c[0], c[1], c[2], alpha];
+}
+
+function questionColor(seed, alpha = 255) {
+  const c = QUESTION_COLOR_PALETTE[Math.abs(Math.floor(seed)) % QUESTION_COLOR_PALETTE.length];
+  return [c[0], c[1], c[2], alpha];
+}
+
+function getPresenceTargets(count) {
+  const targets = [];
+
+  cameraBuffer.background(0);
+  if (videoElement.readyState >= 2) {
+    cameraBuffer.drawingContext.drawImage(videoElement, 0, 0, PW, PH);
+  }
+  cameraBuffer.loadPixels();
+
+  segmentationBuffer.background(0);
+  if (segmentationMask) {
+    segmentationBuffer.drawingContext.drawImage(segmentationMask, 0, 0, PW, PH);
+  }
+  segmentationBuffer.loadPixels();
+
+  const step = 10;
+  const minX = PW * 0.16;
+  const maxX = PW * 0.84;
+  const minY = PH * 0.16;
+  const maxY = PH * 0.94;
+
+  for (let y = minY; y < maxY; y += step) {
+    for (let sx = minX; sx < maxX; sx += step) {
+      let isBody = false;
+      if (segmentationMask) {
+        isBody = maskValueAt(sx, y) > 46;
+      } else if (videoElement.readyState >= 2) {
+        const idx = (floor(sx) + floor(y) * PW) * 4;
+        const bright = (cameraBuffer.pixels[idx] + cameraBuffer.pixels[idx + 1] + cameraBuffer.pixels[idx + 2]) / 3;
+        isBody = silhouetteInvert ? bright < silhouetteThreshold : bright > silhouetteThreshold;
+      }
+      if (isBody) {
+        targets.push({
+          x: PW - 1 - sx,
+          y: y
+        });
+      }
+    }
+  }
+
+  if (targets.length <= count) return targets;
+
+  const sampled = [];
+  const stride = targets.length / count;
+  for (let i = 0; i < count; i++) {
+    sampled.push(targets[floor(i * stride)]);
+  }
+  return sampled;
+}
+
+function assignPresenceTargets() {
+  if (presenceTargets.length === 0) return;
+  for (let i = 0; i < presenceParticles.length; i++) {
+    const target = presenceTargets[i % presenceTargets.length];
+    presenceParticles[i].tx = target.x;
+    presenceParticles[i].ty = target.y;
+  }
+}
+
+function drawSelfWordIntoBody(buf, t, presence = 1) {
+  if (presence <= 0.01) return;
+
+  buf.push();
+  buf.textAlign(CENTER, CENTER);
+  buf.textFont("Courier New");
+
+  const textFade = map(constrain((t - 4.8) / 1.7, 0, 1), 0, 1, 1, 0);
+
+  for (let i = 0; i < presenceParticles.length; i++) {
+    const p = presenceParticles[i];
+    const localT = constrain((t - p.delay) / 3.2, 0, 1);
+    const e = easeInOutCubic(localT);
+    const x = lerp(p.x, p.tx, e);
+    const y = lerp(p.y, p.ty, e);
+    const alpha = map(localT, 0, 1, 0, 210);
+    const pulse = sin(frameCount * 0.05 + i) * 20;
+    const displayWord = p.word.length > 14 ? p.word.slice(0, 14) : p.word;
+
+    buf.push();
+    buf.translate(x, y);
+    buf.rotate(p.rot);
+    const c = presenceColor(i + frameCount * 0.03, 255);
+    if (i % 13 === 0 && textFade > 0.04) {
+      buf.fill(c[0], c[1], c[2], alpha * textFade * presence);
+      buf.textSize(p.size);
+      buf.text(displayWord, 0, 0);
+    } else {
+      const settled = 1 - textFade;
+      buf.fill(c[0], c[1], c[2], (alpha * (0.34 + settled * 0.38) + pulse * 0.25) * presence);
+      buf.circle(0, 0, p.size * (0.24 + settled * 0.12));
+    }
+    buf.pop();
+  }
+
+  buf.pop();
+}
+
+function drawPresenceSystemText(buf, t) {
+  buf.push();
+  buf.textAlign(CENTER, CENTER);
+  buf.textFont("Courier New");
+  drawPresenceFadeLine(buf, "No score.", "无评分。", PW / 2, 76, t, 1.0);
+  drawPresenceFadeLine(buf, "No assigned label.", "无指定标签。", PW / 2, 124, t, 2.1);
+  drawPresenceFadeLine(buf, "Presence confirmed.", "存在已确认。", PW / 2, 172, t, 3.2);
+  buf.pop();
+}
+
+function drawPresenceFadeLine(buf, en, cn, x, y, t, startTime) {
+  const a = constrain((t - startTime) / 1.2, 0, 1);
+  const finalFade = t < 4.8 ? 1 : map(constrain((t - 4.8) / 1.4, 0, 1), 0, 1, 1, 0);
+  const alpha = easeInOutCubic(a) * 255 * finalFade;
+  if (alpha <= 0) return;
+
+  const jitterX = random(-1.2, 1.2) * (1 - a);
+  const jitterY = random(-0.8, 0.8) * (1 - a);
+  const c1 = presenceColor(startTime * 3, alpha);
+  const c2 = presenceColor(startTime * 3 + 2, alpha * 0.82);
+
+  buf.fill(c1[0], c1[1], c1[2], c1[3]);
+  buf.textSize(16);
+  buf.text(en, x + jitterX, y + jitterY);
+  buf.fill(c2[0], c2[1], c2[2], c2[3]);
+  buf.textSize(12);
+  buf.text(cn, x + jitterX, y + 20 + jitterY);
+}
+
+function drawSelfAuthoredFinal(buf, t, presence = 1) {
+  if (presence <= 0.01) return;
+  const a = easeInOutCubic(constrain((t - 5.8) / 1.4, 0, 1));
+  const word = presenceWord.length > 18 ? presenceWord.slice(0, 18) : presenceWord;
+  const breathe = sin(millis() * 0.002) * 5;
+
+  buf.push();
+  buf.textAlign(CENTER, CENTER);
+  buf.textFont("Courier New");
+  const c1 = presenceColor(frameCount * 0.02, 92 * a * presence);
+  const c2 = presenceColor(frameCount * 0.02 + 2, 132 * a * presence);
+  buf.fill(c1[0], c1[1], c1[2], c1[3]);
+  buf.textSize(24);
+  buf.text(word, PW / 2 + 2, PH * 0.60 + breathe);
+  buf.fill(c2[0], c2[1], c2[2], c2[3]);
+  buf.textSize(24);
+  buf.text(word, PW / 2, PH * 0.60 + breathe);
+
+  const c3 = presenceColor(frameCount * 0.02 + 4, 235 * a * presence);
+  buf.fill(c3[0], c3[1], c3[2], c3[3]);
+  buf.textStyle(BOLD);
+  buf.textSize(14);
+  buf.text("SELF AUTHORED.", PW / 2, PH - 76);
+  buf.textStyle(NORMAL);
+  buf.pop();
+}
+
+function drawPresenceQuestionTransition(buf, t, loosenStart, gatherStart, loosen, gather) {
+  ensurePresenceQuestionTargets();
+
+  const detach = easeInOutCubic(constrain((t - loosenStart) / 1.7, 0, 1));
+  const alphaIn = easeInOutCubic(constrain((t - loosenStart) / 1.2, 0, 1));
+  const finalPulse = 0.78 + 0.22 * sin(millis() * 0.0028);
+
+  buf.push();
+  buf.noStroke();
+
+  if (detach > 0.18) {
+    const veil = constrain((t - loosenStart) / 3.4, 0, 1);
+    buf.fill(0, 12, 10, 24 * veil);
+    buf.rect(0, 0, PW, PH);
+  }
+
+  for (let i = 0; i < presenceParticles.length; i++) {
+    const p = presenceParticles[i];
+    const bodyX = p.anchorX !== undefined ? p.anchorX : p.tx;
+    const bodyY = p.anchorY !== undefined ? p.anchorY : p.ty;
+    const driftWave = sin(frameCount * 0.028 + i * 0.37);
+    const loosenedX = bodyX + p.floatX * detach + driftWave * 12 * loosen;
+    const loosenedY = bodyY + p.floatY * detach + cos(frameCount * 0.025 + i * 0.29) * 10 * loosen;
+    const x = lerp(loosenedX, p.qx, gather);
+    const y = lerp(loosenedY, p.qy, gather);
+    const c = questionColor(i + frameCount * 0.018, 255);
+    const settle = constrain((t - gatherStart) / 4.0, 0, 1);
+    const readableFade = easeInOutCubic(constrain((t - gatherStart - 1.05) / 1.4, 0, 1));
+    const alpha = (38 + 112 * settle) * alphaIn * (0.76 + 0.24 * finalPulse) * (1 - readableFade * 0.62);
+    const dotSize = lerp(p.size * 0.32, 1.45 + (i % 4) * 0.14, gather);
+
+    buf.fill(c[0], c[1], c[2], alpha);
+    buf.circle(x, y, dotSize);
+
+    if (gather > 0.72 && i % 19 === 0) {
+      const glow = questionColor(i + 3, 22 * gather * finalPulse);
+      buf.fill(glow[0], glow[1], glow[2], glow[3]);
+      buf.circle(x, y, dotSize * 2.2);
+    }
+  }
+
+  buf.pop();
+  drawPresenceQuestionReadableText(buf, t, gatherStart);
+}
+
+function drawPresenceQuestionReadableText(buf, t, gatherStart) {
+  const a = easeInOutCubic(constrain((t - gatherStart - 1.05) / 1.35, 0, 1));
+  if (a <= 0) return;
+
+  const alpha = 255 * a;
+  const breathe = sin(millis() * 0.0022) * 1.8;
+  const jitter = (1 - a) * 1.8;
+
+  buf.push();
+  buf.noStroke();
+  buf.fill(4, 18, 14, 96 * a);
+  buf.rect(76, 126, PW - 152, 216, 16);
+  buf.fill(37, 158, 142, 26 * a);
+  buf.circle(PW * 0.30, 212, 180);
+  buf.fill(244, 190, 65, 20 * a);
+  buf.circle(PW * 0.62, 190, 150);
+  buf.fill(242, 110, 55, 14 * a);
+  buf.circle(PW * 0.72, 286, 130);
+  buf.stroke(124, 218, 166, 52 * a);
+  buf.line(120, 244, PW - 120, 244);
+  buf.noStroke();
+
+  buf.textAlign(CENTER, CENTER);
+  buf.textStyle(BOLD);
+
+  drawReadableQuestionLine(buf, "如果没有社会标准定义，", PW / 2, 166 + breathe, 22, alpha, "Arial", jitter, "main");
+  drawReadableQuestionLine(buf, "你觉得你是谁？", PW / 2, 210 + breathe, 32, alpha, "Arial", jitter, "main");
+
+  buf.textStyle(NORMAL);
+  drawReadableQuestionLine(buf, "If social standards did not define you,", PW / 2, 268 + breathe, 15, alpha * 0.9, "Courier New", jitter * 0.45, "sub");
+  drawReadableQuestionLine(buf, "who do you think you are?", PW / 2, 292 + breathe, 15, alpha * 0.9, "Courier New", jitter * 0.45, "sub");
+  buf.pop();
+}
+
+function drawReadableQuestionLine(buf, text, x, y, size, alpha, fontName, jitter, tone = "main") {
+  buf.textFont(fontName);
+  buf.textSize(size);
+  const jx = random(-jitter, jitter);
+  const jy = random(-jitter * 0.55, jitter * 0.55);
+
+  const main = tone === "sub" ? [221, 255, 233] : [255, 246, 214];
+  const green = [52, 181, 143];
+  const orange = [241, 118, 55];
+  const gold = [248, 216, 94];
+
+  buf.fill(gold[0], gold[1], gold[2], alpha * 0.18);
+  buf.text(text, x, y + 1);
+  buf.fill(green[0], green[1], green[2], alpha * 0.36);
+  buf.text(text, x - 1 + jx, y + 1 + jy);
+  buf.fill(orange[0], orange[1], orange[2], alpha * 0.3);
+  buf.text(text, x + 1.4 + jx * 0.45, y + 1.4 + jy);
+  buf.fill(main[0], main[1], main[2], alpha);
+  buf.text(text, x + jx * 0.18, y + jy * 0.18);
+}
+
+function ensurePresenceQuestionTargets() {
+  if (presenceQuestionReady) return;
+
+  presenceQuestionTargets = buildPresenceQuestionTargets(presenceParticles.length);
+  for (let i = 0; i < presenceParticles.length; i++) {
+    const p = presenceParticles[i];
+    const target = presenceQuestionTargets[i % presenceQuestionTargets.length] || { x: PW / 2, y: PH / 2 };
+    p.anchorX = p.tx;
+    p.anchorY = p.ty;
+    p.qx = target.x + random(-0.7, 0.7);
+    p.qy = target.y + random(-0.7, 0.7);
+    p.floatX = random(-96, 96);
+    p.floatY = random(-76, 76);
+  }
+  presenceQuestionReady = true;
+}
+
+function buildPresenceQuestionTargets(count) {
+  const g = presenceQuestionBuffer;
+  g.clear();
+  g.background(0);
+  g.noStroke();
+  g.textAlign(CENTER, CENTER);
+  g.textStyle(BOLD);
+  g.fill(255);
+
+  g.textFont("Arial");
+  g.textSize(23);
+  g.text("如果没有社会标准定义，", PW / 2, 180);
+  g.text("你觉得你是谁？", PW / 2, 214);
+
+  g.textFont("Courier New");
+  g.textSize(13);
+  g.text("If social standards did not define you,", PW / 2, 260);
+  g.text("who do you think you are?", PW / 2, 282);
+
+  g.loadPixels();
+  const points = [];
+  for (let y = 118; y < 320; y += 2) {
+    for (let x = 40; x < PW - 40; x += 2) {
+      const idx = (x + y * PW) * 4;
+      if (g.pixels[idx] > 80) points.push({ x, y });
+    }
+  }
+
+  shuffleArray(points);
+  if (points.length === 0) {
+    return Array.from({ length: count }, () => ({
+      x: PW / 2 + random(-90, 90),
+      y: PH / 2 + random(-42, 42)
+    }));
+  }
+  if (points.length <= count) return points;
+
+  const sampled = [];
+  const stride = points.length / count;
+  for (let i = 0; i < count; i++) {
+    sampled.push(points[floor(i * stride)]);
+  }
+  return sampled;
+}
+
+function drawPresenceCameraImage(buf, reveal, presence = 1, loosen = 0) {
+  if (reveal <= 0.01 || videoElement.readyState < 2) return;
+
+  presencePhotoBuffer.clear();
+
+  const ctx = presencePhotoBuffer.drawingContext;
+  ctx.save();
+  ctx.translate(PW, 0);
+  ctx.scale(-1, 1);
+  ctx.filter = "saturate(1.65) contrast(1.25) brightness(0.9)";
+  ctx.drawImage(videoElement, 0, 0, PW, PH);
+  ctx.restore();
+  ctx.filter = "none";
+
+  if (segmentationMask) {
+    ctx.save();
+    ctx.globalCompositeOperation = "destination-in";
+    ctx.translate(PW, 0);
+    ctx.scale(-1, 1);
+    ctx.drawImage(segmentationMask, 0, 0, PW, PH);
+    ctx.restore();
+    ctx.globalCompositeOperation = "source-over";
+  }
+
+  buf.push();
+  const flicker = 1 - loosen * (0.12 + 0.08 * sin(frameCount * 0.26));
+  const offsetX = random(-1.4, 1.4) * loosen;
+  const offsetY = random(-1.0, 1.0) * loosen;
+  buf.tint(255, 242 * reveal * presence * flicker);
+  buf.image(presencePhotoBuffer, offsetX, offsetY);
+  buf.noTint();
+
+  buf.noStroke();
+  buf.fill(34, 8, 54, 26 * reveal + 28 * loosen);
+  buf.rect(0, 0, PW, PH);
+
+  for (let i = 0; i < 4; i++) {
+    const c = presenceColor(i + frameCount * 0.01, (10 * reveal + 8 * loosen) * presence);
+    buf.fill(c[0], c[1], c[2], c[3]);
+    buf.rect(0, 0, PW, PH);
+  }
+
+  for (let y = 0; y < PH; y += 4) {
+    buf.fill(0, 0, 0, 18 * reveal + 10 * loosen);
+    buf.rect(0, y, PW, 1);
+  }
+  buf.pop();
+}
+
+function drawPresenceLandmarkHints(buf, t, presence = 1) {
+  if (presence <= 0.01) return;
+
+  const reveal = easeInOutCubic(constrain((t - 1.4) / 2.4, 0, 1));
+  if (reveal <= 0) return;
+
+  const softWhite = 125 * reveal * presence;
+  const red = 96 * reveal * presence;
+
+  if (poseLandmarks) {
+    for (let i = 0; i < POSE_CONNECTIONS_LOCAL.length; i++) {
+      const pair = POSE_CONNECTIONS_LOCAL[i];
+      const a = poseLandmarks[pair[0]];
+      const b = poseLandmarks[pair[1]];
+      if (!a || !b || a.visibility < 0.45 || b.visibility < 0.45) continue;
+      drawPresenceDotLine(buf, mirroredPoint(a), mirroredPoint(b), 2.6, presenceColor(i, softWhite), 6.2);
+    }
+  }
+
+  if (faceLandmarks) {
+    drawPresenceDotPath(buf, faceLandmarks, FACE_OVAL, 2.9, presenceColor(1, 150 * reveal), 5.8);
+    drawPresenceDotPath(buf, faceLandmarks, LEFT_EYE, 2.7, presenceColor(2, 170 * reveal), 5.2);
+    drawPresenceDotPath(buf, faceLandmarks, RIGHT_EYE, 2.7, presenceColor(3, 170 * reveal), 5.2);
+    drawPresenceDotPath(buf, faceLandmarks, NOSE_RIDGE, 2.5, presenceColor(4, 132 * reveal), 5.4);
+    drawPresenceDotPath(buf, faceLandmarks, OUTER_LIPS, 2.6, presenceColor(0, 110 * reveal + red), 5.4);
+  }
+
+  if (leftHandLandmarks) drawPresenceHandHints(buf, leftHandLandmarks, reveal);
+  if (rightHandLandmarks) drawPresenceHandHints(buf, rightHandLandmarks, reveal);
+}
+
+function drawPresenceHandHints(buf, landmarks, reveal) {
+  for (let i = 0; i < HAND_CONNECTIONS_LOCAL.length; i++) {
+    const pair = HAND_CONNECTIONS_LOCAL[i];
+    const a = landmarks[pair[0]];
+    const b = landmarks[pair[1]];
+    if (!a || !b) continue;
+    drawPresenceDotLine(buf, mirroredPoint(a), mirroredPoint(b), 2.4, presenceColor(i + 2, 118 * reveal), 5.6);
+  }
+}
+
+function drawPresenceDotPath(buf, landmarks, indices, size, color, spacing) {
+  for (let i = 0; i < indices.length - 1; i++) {
+    const a = landmarks[indices[i]];
+    const b = landmarks[indices[i + 1]];
+    if (!a || !b) continue;
+    drawPresenceDotLine(buf, mirroredPoint(a), mirroredPoint(b), size, color, spacing);
+  }
+}
+
+function drawPresenceDotLine(buf, a, b, size, color, spacing) {
+  const dx = b.x - a.x;
+  const dy = b.y - a.y;
+  const distLen = sqrt(dx * dx + dy * dy);
+  if (distLen < 1) return;
+
+  const steps = max(2, floor(distLen / spacing));
+  buf.noStroke();
+  for (let i = 0; i <= steps; i++) {
+    const t = i / steps;
+    const pulse = 0.75 + 0.25 * sin(millis() * 0.003 + i * 0.48);
+    buf.fill(color[0], color[1], color[2], color[3] * pulse);
+    buf.circle(lerp(a.x, b.x, t), lerp(a.y, b.y, t), size * pulse);
+  }
+}
+
+function easeInOutCubic(x) {
+  return x < 0.5 ? 4 * x * x * x : 1 - pow(-2 * x + 2, 3) / 2;
+}
+
+function shuffleArray(arr) {
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = floor(random(i + 1));
+    const temp = arr[i];
+    arr[i] = arr[j];
+    arr[j] = temp;
+  }
+}
+
+function drawPresenceSilhouette(buf, reveal, presence = 1, clarity = 0) {
+  if (presence <= 0.01) return;
+
+  cameraBuffer.background(0);
+  if (videoElement.readyState >= 2) {
+    cameraBuffer.drawingContext.drawImage(videoElement, 0, 0, PW, PH);
+  }
+  cameraBuffer.loadPixels();
+
+  segmentationBuffer.background(0);
+  if (segmentationMask) {
+    segmentationBuffer.drawingContext.drawImage(segmentationMask, 0, 0, PW, PH);
+  }
+  segmentationBuffer.loadPixels();
+
+  const breath = 0.5 + 0.5 * sin(millis() * 0.002);
+  const detail = clarity > 0 ? constrain(Math.max(reveal, clarity), 0, 1) : reveal;
+  const step = floor(clarity > 0 ? map(detail, 0, 1, 18, 4) : map(reveal, 0, 1, 18, 9));
+  const cutoff = clarity > 0 ? map(detail, 0, 1, 212, 28) : map(reveal, 0, 1, 210, 48);
+  const keepChance = clarity > 0 ? min(1, 0.2 + reveal * 0.72 + clarity * 0.38) : reveal * 0.72 + 0.22;
+  const glow = 38 + breath * 32;
+
+  if (segmentationMask) {
+    buf.noStroke();
+    for (let y = 0; y < PH; y += step) {
+      for (let sx = 0; sx < PW; sx += step) {
+        const person = maskValueAt(sx, y);
+        if (person < cutoff) continue;
+        if (random() > keepChance) continue;
+
+        const dx = PW - 1 - sx;
+        const edge = abs(person - maskValueAt(sx + step, y)) + abs(person - maskValueAt(sx, y + step));
+        const edgeCut = clarity > 0 ? 30 : 38;
+        const edgeAlpha = clarity > 0 ? (edge > edgeCut ? 118 + clarity * 80 : 36 + clarity * 38) : (edge > edgeCut ? 110 : 38);
+        const alpha = clarity > 0
+          ? map(person, cutoff, 255, 16, 96 + clarity * 52, true) * reveal * presence
+          : map(person, cutoff, 255, 12, 80, true) * reveal * presence;
+        const dotSize = clarity > 0
+          ? (edge > edgeCut ? step * (0.62 + clarity * 0.2) : step * (0.25 + clarity * 0.2))
+          : (edge > edgeCut ? step * 0.58 : step * 0.28);
+        const c = presenceColor((sx + y) * 0.03 + frameCount * 0.02, 255);
+        const edgeC = presenceColor((sx - y) * 0.04 + frameCount * 0.03, 255);
+
+        buf.fill(c[0], c[1], c[2], clarity > 0 ? min(205, alpha + edgeAlpha * reveal) : min(150, alpha + edgeAlpha * reveal));
+        buf.circle(dx + random(-0.55, 0.55), y + random(-0.55, 0.55), dotSize + breath * 0.65);
+        if (edge > edgeCut && random() < (clarity > 0 ? 0.28 + clarity * 0.25 : 0.32)) {
+          buf.fill(edgeC[0], edgeC[1], edgeC[2], (clarity > 0 ? 42 + clarity * 32 : 42) * reveal * presence);
+          buf.circle(dx, y, dotSize * 1.25);
+        }
+      }
+    }
+  }
+
+  if (!segmentationMask && videoElement.readyState >= 2) {
+    buf.textSize(12);
+    tremblingText(buf, "Presence awaiting camera signal.", PW/2, PH/2 + 86, 12, 130 * reveal, 0.4);
+  }
+}
+
+function drawSoftLinePath(buf, landmarks, indices, color, spacing, counterStart) {
+  let counter = counterStart;
+  buf.noFill();
+  for (let i = 0; i < indices.length - 1; i++) {
+    const a = landmarks[indices[i]];
+    const b = landmarks[indices[i + 1]];
+    if (!a || !b) continue;
+    const pa = mirroredPoint(a);
+    const pb = mirroredPoint(b);
+    const dx = pb.x - pa.x;
+    const dy = pb.y - pa.y;
+    const distLen = sqrt(dx * dx + dy * dy);
+    const steps = max(2, floor(distLen / spacing));
+    for (let s = 0; s <= steps; s++) {
+      const t = s / steps;
+      const x = lerp(pa.x, pb.x, t);
+      const y = lerp(pa.y, pb.y, t);
+      const pulse = 0.7 + 0.3 * sin(millis() * 0.003 + counter * 0.4);
+      buf.noStroke();
+      buf.fill(color[0], color[1], color[2], color[3] * pulse);
+      buf.circle(x + random(-0.35, 0.35), y + random(-0.35, 0.35), 2.2 + pulse * 1.2);
+      counter++;
+    }
+  }
+  return counter;
+}
+
+function windowResized() { resizeCanvas(windowWidth, windowHeight); }
+</script>
+</body>
+</html>
