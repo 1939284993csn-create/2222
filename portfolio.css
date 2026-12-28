@@ -194,6 +194,15 @@ a {
   gap: 80px;
 }
 
+.project-cover {
+  width: 100%;
+  max-width: 960px;
+  height: auto;
+  display: block;
+  margin: 0 0 32px;
+  background: #f5f5f3;
+}
+
 .project-card {
   position: relative;
   display: grid;
