@@ -17,16 +17,24 @@
       <img class="detail-cover" src="assets/where-is-my-brain-cover.jpg?v=repair-1" alt="《我的大脑去哪儿了？》项目封面">
       <section class="detail-section detail-media">
         <h2>虚拟现实体验视频</h2>
-        <button id="vr-experience-video-load" class="video-load-button" type="button">播放虚拟现实体验视频</button>
-        <p id="vr-experience-video-status" class="video-load-status" role="status" aria-live="polite">点击播放后加载视频。</p>
-        <video id="vr-experience-video" class="detail-video" controls preload="metadata" playsinline poster="assets/where-is-my-brain-cover.jpg?v=repair-1">
+        <div class="video-preview" id="vr-experience-preview">
+          <img src="assets/where-is-my-brain-cover.jpg?v=repair-1" alt="虚拟现实体验视频预览">
+          <button id="vr-experience-video-load" class="video-preview-play" type="button" aria-label="播放虚拟现实体验视频">
+            <span class="video-play-icon" aria-hidden="true">▶</span>
+            <span class="video-play-label">播放</span>
+          </button>
+        </div>
+        <p id="vr-experience-video-status" class="video-load-status" role="status" aria-live="polite">点击中央播放按钮后加载视频。</p>
+        <video id="vr-experience-video" class="detail-video" controls preload="metadata" playsinline poster="assets/where-is-my-brain-cover.jpg?v=repair-1" hidden>
           你的浏览器支持视频播放后，可在此控制播放。
         </video>
       </section>
       <script>
         (() => {
           const totalParts = 168;
+          const preview = document.getElementById('vr-experience-preview');
           const button = document.getElementById('vr-experience-video-load');
+          const label = button.querySelector('.video-play-label');
           const status = document.getElementById('vr-experience-video-status');
           const video = document.getElementById('vr-experience-video');
           const basePath = 'assets/vr-experience/part-';
@@ -37,7 +45,8 @@
 
           button.addEventListener('click', async () => {
             button.disabled = true;
-            button.textContent = `正在加载 0/${totalParts}…`;
+            preview.classList.add('is-loading');
+            label.textContent = '准备中…';
             setStatus('正在准备视频…');
 
             const controller = new AbortController();
@@ -55,25 +64,27 @@
 
                 const data = await response.arrayBuffer();
                 completed += 1;
-                button.textContent = `正在加载 ${completed}/${totalParts}…`;
+                label.textContent = `加载 ${completed}/${totalParts}`;
                 setStatus(`正在加载视频：${completed}/${totalParts}`);
                 return data;
               }));
 
               clearTimeout(timeout);
               video.src = URL.createObjectURL(new Blob(parts, { type: 'video/mp4' }));
+              video.hidden = false;
               video.load();
               video.addEventListener('canplay', () => {
                 video.play().catch(() => {
                   setStatus('视频已准备好，请点击播放。');
                 });
               }, { once: true });
-              button.remove();
+              preview.hidden = true;
               setStatus('视频已准备好，正在播放。');
             } catch (error) {
               clearTimeout(timeout);
               button.disabled = false;
-              button.textContent = '重新加载虚拟现实体验视频';
+              preview.classList.remove('is-loading');
+              label.textContent = '播放';
               setStatus(error.name === 'AbortError' ? '加载超时，请重试。' : '视频加载失败，请重试。');
               console.error(error);
             }
