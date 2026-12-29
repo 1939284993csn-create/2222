@@ -18,10 +18,10 @@ function setup() {
 
 function startCamera() {
   select("#start").attribute("disabled", "");
-  select("#status").html("Allow camera access. If blocked, allow it in the browser and reload this page.");
+  select("#status").html("请允许访问摄像头。如访问受阻，请在浏览器中授权后刷新页面。");
   capture = createCapture(VIDEO, () => {
     ready = true;
-    select("#status").html("Camera ready.");
+    select("#status").html("摄像头已就绪。");
   });
   capture.size(width, height);
   capture.hide();
