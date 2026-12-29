@@ -17,9 +17,8 @@
       <img class="detail-cover" src="assets/where-is-my-brain-cover.jpg?v=repair-1" alt="Where Is My Brain? project cover">
       <section class="detail-section detail-media">
         <h2>VR 体验视频 / VR Experience Video</h2>
-        <video class="detail-video" controls preload="metadata" playsinline>
-          <source src="assets/vr-experience.mp4" type="video/mp4">
-          你的浏览器不支持视频播放。
+        <video id="vr-experience-video" class="detail-video" controls preload="none" playsinline data-chunked-video>
+          点击播放后加载 VR 体验视频
         </video>
       </section>
 
@@ -58,3 +57,20 @@
     </footer>
   </body>
 </html>
+      <script>
+        (() => {
+          const video = document.getElementById('vr-experience-video');
+          let loading;
+          video.addEventListener('play', async (event) => {
+            if (video.dataset.ready === 'true') return;
+            event.preventDefault(); video.pause();
+            if (!loading) {
+              loading = Promise.all(Array.from({ length: 168 }, (_, index) => {
+                const part = String(index).padStart(3, '0');
+                return fetch('assets/vr-experience/part-' + part + '.bin').then((response) => { if (!response.ok) throw new Error('视频分片加载失败'); return response.arrayBuffer(); });
+              })).then((parts) => { video.src = URL.createObjectURL(new Blob(parts, { type: 'video/mp4' })); video.dataset.ready = 'true'; video.load(); return video.play(); });
+            }
+            try { await loading; } catch (error) { console.error(error); }
+          });
+        })();
+      </script>

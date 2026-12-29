@@ -28,9 +28,8 @@
 
       <section class="detail-section detail-media">
         <h2>机械手演示 / Mechanical Hand Demo</h2>
-        <video class="detail-video" controls preload="metadata" playsinline>
-          <source src="assets/mechanical-hand-720p.mov" type="video/quicktime">
-          你的浏览器不支持视频播放。
+        <video id="mechanical-hand-video" class="detail-video" controls preload="none" playsinline data-chunked-video>
+          点击播放后加载机械手演示
         </video>
       </section>
 
@@ -90,3 +89,20 @@
     </footer>
   </body>
 </html>
+      <script>
+        (() => {
+          const video = document.getElementById('mechanical-hand-video');
+          let loading;
+          video.addEventListener('play', async (event) => {
+            if (video.dataset.ready === 'true') return;
+            event.preventDefault(); video.pause();
+            if (!loading) {
+              loading = Promise.all(Array.from({ length: 121 }, (_, index) => {
+                const part = String(index).padStart(3, '0');
+                return fetch('assets/mechanical-hand/part-' + part + '.bin').then((response) => { if (!response.ok) throw new Error('视频分片加载失败'); return response.arrayBuffer(); });
+              })).then((parts) => { video.src = URL.createObjectURL(new Blob(parts, { type: 'video/quicktime' })); video.dataset.ready = 'true'; video.load(); return video.play(); });
+            }
+            try { await loading; } catch (error) { console.error(error); }
+          });
+        })();
+      </script>
