@@ -370,3 +370,10 @@ a {
     margin-top: 80px;
   }
 }
+
+.detail-video {
+  width: 100%;
+  max-width: 960px;
+  display: block;
+  background: #111111;
+}
