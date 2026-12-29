@@ -29,6 +29,7 @@ document.addEventListener("DOMContentLoaded", () => {
         const categories = card.dataset.category.split(" ");
         const show = filter === "all" || categories.includes(filter);
         card.classList.toggle("is-hidden", !show);
+        card.classList.toggle("is-visible", show);
       });
     });
   });
