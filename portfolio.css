@@ -377,3 +377,20 @@ a {
   display: block;
   background: #111111;
 }
+
+.video-load-button {
+  display: inline-block;
+  margin-bottom: 16px;
+  border: 1px solid #1d1d1f;
+  border-radius: 0;
+  background: #ffffff;
+  color: #1d1d1f;
+  padding: 10px 14px;
+  font: inherit;
+  cursor: pointer;
+}
+
+.video-load-button:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
