@@ -343,7 +343,6 @@
 
 <div class="intro-overlay" id="introOverlay">
   <video class="intro-video" id="introVideo" autoplay muted playsinline preload="auto">
-    <source src="identity-intro.mov" type="video/quicktime">
     <source src="identity-intro.m4v" type="video/mp4">
   </video>
   <button class="intro-sound" id="introSoundBtn" type="button">Sound / 开启声音</button>
@@ -1736,31 +1735,34 @@ function completeIntroOverlay() {
 
 async function initRemoteInput() {
   hideUi("stage1UI");
-  hideRemoteEntry();
+  hideRemoteEntry(true);
+
   const remoteBaseUrl = getRemoteBaseUrl();
-
-  for (let attempt = 0; attempt < 6; attempt++) {
-    try {
-      const response = await fetch(`${remoteBaseUrl}/api/config`, { cache: "no-store" });
-      if (!response.ok) throw new Error(`config ${response.status}`);
-      remoteInputConfig = await response.json();
-      if (!remoteInputConfig || !remoteInputConfig.phoneUrl) throw new Error("missing phone url");
-      remoteInputEnabled = true;
-      sendRemoteState("input");
-      showRemoteEntry(remoteInputConfig.phoneUrl);
-      startRemotePolling();
-      return true;
-    } catch (err) {
-      console.warn("Remote phone input unavailable", err);
-      await new Promise(resolve => setTimeout(resolve, 500));
-    }
+  if (!remoteBaseUrl) {
+    remoteInputEnabled = false;
+    remoteInputConfig = null;
+    return false;
   }
-  remoteInputEnabled = false;
-  remoteInputConfig = null;
-  hideRemoteEntry();
-  return false;
-}
 
+  try {
+    const response = await fetch(`${remoteBaseUrl}/api/config`, { cache: "no-store" });
+    if (!response.ok) throw new Error(`config ${response.status}`);
+    remoteInputConfig = await response.json();
+    if (!remoteInputConfig || !remoteInputConfig.phoneUrl) throw new Error("missing phone url");
+
+    remoteInputEnabled = true;
+    sendRemoteState("input");
+    showRemoteEntry(remoteInputConfig.phoneUrl);
+    startRemotePolling();
+    return true;
+  } catch (err) {
+    remoteInputEnabled = false;
+    remoteInputConfig = null;
+    hideRemoteEntry(true);
+    console.info("Remote phone input unavailable; using keyboard input.", err);
+    return false;
+  }
+}
 function showRemoteEntry(phoneUrl) {
   const entry = document.getElementById("remoteEntry");
   const qrBox = document.getElementById("remoteQr");
