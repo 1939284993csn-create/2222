@@ -33,10 +33,56 @@
         <p>使用 Ren’Py 构建叙事系统，以 Python 逻辑管理线索状态、嫌疑判断和结局分支；原创背景、角色立绘、字体、音乐与音效共同构成宋代宫廷调查的视觉与听觉体验。</p>
       </section>
 
-      <section class="detail-section">
+      <section class="detail-section download-section">
         <h2>游玩版本</h2>
-        <p>提供 Windows 与 macOS 桌面端 Demo。解压后保留完整文件夹结构，再启动对应平台的游戏程序。</p>
+        <p>下载对应平台的 Demo 压缩包。下载按钮会在浏览器中组装完整文件后开始保存。</p>
+        <div class="download-actions" style="display:flex;flex-wrap:wrap;gap:12px;margin-top:18px;">
+          <button type="button" class="download-button" data-build="windows" style="padding:12px 16px;cursor:pointer;">下载 Windows 版</button>
+          <button type="button" class="download-button" data-build="macos" style="padding:12px 16px;cursor:pointer;">下载 macOS 版</button>
+        </div>
+        <p id="download-status" role="status" aria-live="polite" style="margin-top:12px;"></p>
       </section>
+      <script>
+        const birdBuilds = {
+          windows: { filename: "谁杀死了我的鸟_Windows.zip", chunks: ["builds/who-killed-my-bird/windows/chunk_000","builds/who-killed-my-bird/windows/chunk_001","builds/who-killed-my-bird/windows/chunk_002","builds/who-killed-my-bird/windows/chunk_003","builds/who-killed-my-bird/windows/chunk_004","builds/who-killed-my-bird/windows/chunk_005","builds/who-killed-my-bird/windows/chunk_006","builds/who-killed-my-bird/windows/chunk_007","builds/who-killed-my-bird/windows/chunk_008","builds/who-killed-my-bird/windows/chunk_009","builds/who-killed-my-bird/windows/chunk_010","builds/who-killed-my-bird/windows/chunk_011","builds/who-killed-my-bird/windows/chunk_012","builds/who-killed-my-bird/windows/chunk_013","builds/who-killed-my-bird/windows/chunk_014","builds/who-killed-my-bird/windows/chunk_015","builds/who-killed-my-bird/windows/chunk_016","builds/who-killed-my-bird/windows/chunk_017","builds/who-killed-my-bird/windows/chunk_018","builds/who-killed-my-bird/windows/chunk_019","builds/who-killed-my-bird/windows/chunk_020","builds/who-killed-my-bird/windows/chunk_021","builds/who-killed-my-bird/windows/chunk_022"] },
+          macos: { filename: "谁杀死了我的鸟_macOS.zip", chunks: ["builds/who-killed-my-bird/macos/chunk_000","builds/who-killed-my-bird/macos/chunk_001","builds/who-killed-my-bird/macos/chunk_002","builds/who-killed-my-bird/macos/chunk_003","builds/who-killed-my-bird/macos/chunk_004","builds/who-killed-my-bird/macos/chunk_005","builds/who-killed-my-bird/macos/chunk_006","builds/who-killed-my-bird/macos/chunk_007","builds/who-killed-my-bird/macos/chunk_008","builds/who-killed-my-bird/macos/chunk_009","builds/who-killed-my-bird/macos/chunk_010","builds/who-killed-my-bird/macos/chunk_011","builds/who-killed-my-bird/macos/chunk_012","builds/who-killed-my-bird/macos/chunk_013","builds/who-killed-my-bird/macos/chunk_014","builds/who-killed-my-bird/macos/chunk_015","builds/who-killed-my-bird/macos/chunk_016","builds/who-killed-my-bird/macos/chunk_017","builds/who-killed-my-bird/macos/chunk_018","builds/who-killed-my-bird/macos/chunk_019","builds/who-killed-my-bird/macos/chunk_020","builds/who-killed-my-bird/macos/chunk_021","builds/who-killed-my-bird/macos/chunk_022"] }
+        };
+        async function downloadBirdBuild(kind, button) {
+          const build = birdBuilds[kind];
+          const status = document.getElementById("download-status");
+          const original = button.textContent;
+          button.disabled = true;
+          try {
+            const parts = [];
+            for (let i = 0; i < build.chunks.length; i += 1) {
+              const response = await fetch(build.chunks[i], { cache: "no-store" });
+              if (!response.ok) throw new Error("分块加载失败");
+              parts.push(await response.arrayBuffer());
+              button.textContent = "正在准备下载 " + Math.round((i + 1) / build.chunks.length * 100) + "%";
+              status.textContent = button.textContent;
+            }
+            const blob = new Blob(parts, { type: "application/zip" });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement("a");
+            link.href = url;
+            link.download = build.filename;
+            document.body.appendChild(link);
+            link.click();
+            link.remove();
+            setTimeout(() => URL.revokeObjectURL(url), 60000);
+            status.textContent = "已开始下载 " + build.filename;
+          } catch (error) {
+            status.textContent = "下载失败，请刷新页面后重试。";
+            console.error(error);
+          } finally {
+            button.disabled = false;
+            button.textContent = original;
+          }
+        }
+        document.querySelectorAll("[data-build]").forEach((button) => {
+          button.addEventListener("click", () => downloadBirdBuild(button.dataset.build, button));
+        });
+      </script>
     </main>
   </body>
 </html>
