@@ -28,81 +28,34 @@
 
       <section class="detail-section detail-media">
         <h2>机械手演示 / Mechanical Hand Demo</h2>
-        <video id="mechanical-hand-video" class="detail-video" controls preload="none" playsinline data-chunked-video>
-          点击播放后加载机械手演示
+        <button id="mechanical-hand-video-load" class="video-load-button" type="button">加载机械手演示</button>
+        <video id="mechanical-hand-video" class="detail-video" controls preload="none" playsinline>
+          你的浏览器支持视频播放后，可在此控制播放。
         </video>
       </section>
-
-      <section class="detail-section">
-        <h2>项目目的 / Project Objective</h2>
-        <p>探索网页界面事件与实体机械动作之间的转换关系，将数字交互转化为可观察、可反馈的机械运动，并进一步讨论身份标签、社会标准与自我定义之间的关系。</p>
-      </section>
-
-      <section class="detail-section">
-        <h2>系统架构 / System Architecture</h2>
-        <p>Web Interface → Interactive Event → USB Serial Communication → Arduino UNO → Servo Control → Mechanical Hand Movement</p>
-        <p>网页作为交互入口，用户在页面中触发事件后，系统通过 USB 串口向 Arduino UNO 发送控制指令。Arduino 接收并解析指令，驱动机械手中的舵机完成姿态变化。</p>
-      </section>
-
-      <section class="detail-section">
-        <h2>技术实现 / Technical Implementation</h2>
-        <p>项目以 Arduino UNO 为控制核心，建立网页端与硬件之间的 USB 串口通信。机械手通过舵机实现上下运动与旋转控制，将网页中的交互事件转译为实际的机械反馈。机械手演示视频呈现了控制链路运行时的姿态和方向变化。</p>
-      </section>
-
-      <section class="detail-section">
-        <h2>网页交互与观众测试 / Web Interaction &amp; Audience Testing</h2>
-        <p>项目包含一个完整的网页交互演示，网页承担数字交互入口和控制事件触发的功能。展示期间约有 5 位观众参与网页试玩，体验了网页界面与实体机械反馈之间的交互关系。</p>
-      </section>
-
-      <section class="detail-section">
-        <h2>摄像头交互实验 / Camera Interaction Experiment</h2>
-        <p>项目同时开展了人体轮廓识别实验，将摄像头输入转化为文字和图像构成，用于探索人体形态、身份信息与数字视觉反馈之间的关系。</p>
-      </section>
-
-      <section class="detail-section">
-        <h2>个人贡献 / Personal Contribution</h2>
-        <ul>
-          <li>网页交互事件设计与控制逻辑搭建；</li>
-          <li>USB 串口通信连接；</li>
-          <li>Arduino UNO 控制程序与舵机调试；</li>
-          <li>机械手硬件组装与系统接线；</li>
-          <li>网页、控制板与机械结构的系统集成；</li>
-          <li>运行测试与动作调整。</li>
-        </ul>
-        <p>AI 主要用于代码辅助与问题排查；技术路线选择、硬件组装、参数调整、系统集成与测试由我完成。</p>
-      </section>
-
-      <section class="detail-section">
-        <h2>项目成果 / Outcome</h2>
-        <p>项目实现了从网页事件到实体机械运动的完整控制链路，完成了可运行的网页演示、Arduino 控制和机械手运动原型，并通过观众试玩验证了数字界面与实体反馈之间的交互关系。</p>
-      </section>
-
-      <section class="detail-section">
-        <h2>技术关键词 / Keywords</h2>
-        <p class="keywords">Arduino UNO · USB Serial Communication · Web-to-Hardware Control · Servo Control · Physical Computing · Mechanical Hand · Camera Interaction · Event Mapping · Hardware Prototyping</p>
-      </section>
-
-    </main>
-
-    <footer class="site-footer">
-      <a href="index.html">返回作品集首页</a>
-    </footer>
-  </body>
-</html>
       <script>
         (() => {
+          const button = document.getElementById('mechanical-hand-video-load');
           const video = document.getElementById('mechanical-hand-video');
-          let loading;
-          video.addEventListener('play', async (event) => {
-            if (video.dataset.ready === 'true') return;
-            event.preventDefault(); video.pause();
-            if (!loading) {
-              loading = Promise.all(Array.from({ length: 121 }, (_, index) => {
+          button.addEventListener('click', async () => {
+            button.disabled = true;
+            button.textContent = '正在加载…';
+            try {
+              const parts = await Promise.all(Array.from({ length: 121 }, (_, index) => {
                 const part = String(index).padStart(3, '0');
-                return fetch('assets/mechanical-hand/part-' + part + '.bin').then((response) => { if (!response.ok) throw new Error('视频分片加载失败'); return response.arrayBuffer(); });
-              })).then((parts) => { video.src = URL.createObjectURL(new Blob(parts, { type: 'video/quicktime' })); video.dataset.ready = 'true'; video.load(); return video.play(); });
+                return fetch('assets/mechanical-hand/part-' + part + '.bin').then((response) => {
+                  if (!response.ok) throw new Error('视频分片加载失败');
+                  return response.arrayBuffer();
+                });
+              }));
+              video.src = URL.createObjectURL(new Blob(parts, { type: 'video/quicktime' }));
+              video.load();
+              button.remove();
+            } catch (error) {
+              button.disabled = false;
+              button.textContent = '重新加载机械手演示';
+              console.error(error);
             }
-            try { await loading; } catch (error) { console.error(error); }
           });
         })();
       </script>
