@@ -6,6 +6,62 @@
     <meta name="description" content="Chen Shanna — Creative Technology and Embodied Interaction">
     <title>Chen Shanna 陈姗娜 — Creative Technology &amp; Embodied Interaction</title>
     <link rel="stylesheet" href="portfolio.css?v=editorial">
+    <style>
+      .project-cover-link {
+        display: block;
+        position: relative;
+        margin: 0 0 32px;
+        overflow: hidden;
+        cursor: pointer;
+      }
+      .project-cover-link .project-cover {
+        margin: 0;
+        transition: transform 450ms cubic-bezier(.2,.75,.25,1);
+      }
+      .project-cover-link .cover-action {
+        position: absolute;
+        right: 18px;
+        bottom: 18px;
+        padding: 10px 15px;
+        background: rgba(18,18,18,.84);
+        color: #fff;
+        font-size: 13px;
+        font-weight: 500;
+        line-height: 1.4;
+        opacity: 0;
+        transform: translateY(8px);
+        transition: opacity 220ms ease, transform 300ms ease;
+        pointer-events: none;
+      }
+      .project-cover-link:hover .project-cover,
+      .project-cover-link:focus-visible .project-cover {
+        transform: scale(1.045);
+      }
+      .project-cover-link:hover .cover-action,
+      .project-cover-link:focus-visible .cover-action {
+        opacity: 1;
+        transform: translateY(0);
+      }
+      .project-cover-link:focus-visible {
+        outline: 2px solid currentColor;
+        outline-offset: 4px;
+      }
+      @media (hover: none) {
+        .project-cover-link .cover-action {
+          opacity: 1;
+          transform: none;
+          right: 10px;
+          bottom: 10px;
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .project-cover-link .project-cover,
+        .project-cover-link .cover-action {
+          transition: none;
+          transform: none;
+        }
+      }
+    </style>
   </head>
   <body>
     <header class="site-header reveal reveal-up">
@@ -48,8 +104,9 @@
 
         <div class="projects">
           <article class="project-card project-card--left reveal reveal-left" data-category="xr">
-            <a href="where-is-my-brain.html" aria-label="查看 Where Is My Brain? 项目详情" title="查看项目详情" style="display:block; margin:0 0 32px;">
-              <img class="project-cover" style="margin:0; cursor:pointer;" src="assets/where-is-my-brain-cover.jpg?v=repair-1" alt="Where Is My Brain? project cover">
+            <a class="project-cover-link" href="where-is-my-brain.html" aria-label="查看 Where Is My Brain? 项目详情">
+              <img class="project-cover" src="assets/where-is-my-brain-cover.jpg?v=repair-1" alt="Where Is My Brain? project cover">
+              <span class="cover-action" aria-hidden="true">查看项目详情 ↗</span>
             </a>
             <p class="project-kicker">01 / XR &amp; VR</p>
             <h3>Where Is My Brain?</h3>
@@ -73,8 +130,9 @@
           </article>
 
           <article class="project-card project-card--right reveal reveal-right" data-category="physical creative">
-            <a href="before-you-are-defined.html" aria-label="查看 Before You Are Defined 项目详情" title="查看项目详情" style="display:block; margin:0 0 32px;">
-              <img class="project-cover" style="margin:0; cursor:pointer;" src="assets/before-you-are-defined-cover.jpg" alt="Before You Are Defined project cover">
+            <a class="project-cover-link" href="before-you-are-defined.html" aria-label="查看 Before You Are Defined 项目详情">
+              <img class="project-cover" src="assets/before-you-are-defined-cover.jpg" alt="Before You Are Defined project cover">
+              <span class="cover-action" aria-hidden="true">查看项目详情 ↗</span>
             </a>
             <p class="project-kicker">02 / Physical Computing &amp; Creative Coding</p>
             <h3>Before You Are Defined</h3>
