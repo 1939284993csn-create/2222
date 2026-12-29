@@ -35,38 +35,12 @@
 
       <section class="detail-section download-section">
         <h2>游玩版本</h2>
-        <p>下载对应平台的 Demo 分片。点击按钮后，页面会自动下载并组装成完整 ZIP。</p>
+        <p>下载对应平台的完整 Demo 压缩包。</p>
         <div class="download-actions" style="display:flex;flex-wrap:wrap;gap:12px;margin-top:18px;">
-          <button type="button" class="download-button" data-build="windows" style="padding:12px 16px;cursor:pointer;">下载 Windows 版</button>
-          <button type="button" class="download-button" data-build="macos" style="padding:12px 16px;cursor:pointer;">下载 macOS 版</button>
+          <a class="download-button" href="https://github.com/1939284993csn-create/2222/releases/download/who-killed-my-bird-v1.0/WhoKilledMyBird_Windows.zip" download style="padding:12px 16px;">下载 Windows 版</a>
+          <a class="download-button" href="https://github.com/1939284993csn-create/2222/releases/download/who-killed-my-bird-v1.0/WhoKilledMyBird_macOS.zip" download style="padding:12px 16px;">下载 macOS 版</a>
         </div>
-        <p id="download-status" role="status" aria-live="polite" style="margin-top:12px;"></p>
       </section>
-      <script>
-        const birdBuilds = {"windows":{"filename":"谁杀死了我的鸟_Windows.zip","chunks":["https://github.com/user-attachments/files/36981738/WhoKilledMyBird_Windows_part_000.zip","https://github.com/user-attachments/files/36981751/WhoKilledMyBird_Windows_part_001.zip","https://github.com/user-attachments/files/36981753/WhoKilledMyBird_Windows_part_002.zip","https://github.com/user-attachments/files/36981754/WhoKilledMyBird_Windows_part_003.zip","https://github.com/user-attachments/files/36981756/WhoKilledMyBird_Windows_part_004.zip","https://github.com/user-attachments/files/36981757/WhoKilledMyBird_Windows_part_005.zip","https://github.com/user-attachments/files/36981762/WhoKilledMyBird_Windows_part_006.zip","https://github.com/user-attachments/files/36981764/WhoKilledMyBird_Windows_part_007.zip","https://github.com/user-attachments/files/36981766/WhoKilledMyBird_Windows_part_008.zip","https://github.com/user-attachments/files/36981769/WhoKilledMyBird_Windows_part_009.zip","https://github.com/user-attachments/files/36981770/WhoKilledMyBird_Windows_part_010.zip","https://github.com/user-attachments/files/36981809/WhoKilledMyBird_Windows_part_011.zip","https://github.com/user-attachments/files/36981817/WhoKilledMyBird_Windows_part_012.zip","https://github.com/user-attachments/files/36981822/WhoKilledMyBird_Windows_part_013.zip","https://github.com/user-attachments/files/36981819/WhoKilledMyBird_Windows_part_014.zip","https://github.com/user-attachments/files/36981821/WhoKilledMyBird_Windows_part_015.zip","https://github.com/user-attachments/files/36981820/WhoKilledMyBird_Windows_part_016.zip","https://github.com/user-attachments/files/36981823/WhoKilledMyBird_Windows_part_017.zip","https://github.com/user-attachments/files/36981826/WhoKilledMyBird_Windows_part_018.zip","https://github.com/user-attachments/files/36981830/WhoKilledMyBird_Windows_part_019.zip","https://github.com/user-attachments/files/36981831/WhoKilledMyBird_Windows_part_020.zip","https://github.com/user-attachments/files/36981832/WhoKilledMyBird_Windows_part_021.zip","https://github.com/user-attachments/files/36981833/WhoKilledMyBird_Windows_part_022.zip"]},"macos":{"filename":"谁杀死了我的鸟_macOS.zip","chunks":["https://github.com/user-attachments/files/36981836/WhoKilledMyBird_macOS_part_000.zip","https://github.com/user-attachments/files/36981837/WhoKilledMyBird_macOS_part_001.zip","https://github.com/user-attachments/files/36981838/WhoKilledMyBird_macOS_part_002.zip","https://github.com/user-attachments/files/36981840/WhoKilledMyBird_macOS_part_003.zip","https://github.com/user-attachments/files/36981841/WhoKilledMyBird_macOS_part_004.zip","https://github.com/user-attachments/files/36981843/WhoKilledMyBird_macOS_part_005.zip","https://github.com/user-attachments/files/36981844/WhoKilledMyBird_macOS_part_006.zip","https://github.com/user-attachments/files/36981847/WhoKilledMyBird_macOS_part_007.zip","https://github.com/user-attachments/files/36981848/WhoKilledMyBird_macOS_part_008.zip","https://github.com/user-attachments/files/36981849/WhoKilledMyBird_macOS_part_009.zip","https://github.com/user-attachments/files/36981912/WhoKilledMyBird_macOS_part_010.zip","https://github.com/user-attachments/files/36981917/WhoKilledMyBird_macOS_part_011.zip","https://github.com/user-attachments/files/36981918/WhoKilledMyBird_macOS_part_012.zip","https://github.com/user-attachments/files/36981924/WhoKilledMyBird_macOS_part_013.zip","https://github.com/user-attachments/files/36981938/WhoKilledMyBird_macOS_part_014.zip","https://github.com/user-attachments/files/36981939/WhoKilledMyBird_macOS_part_015.zip","https://github.com/user-attachments/files/36981940/WhoKilledMyBird_macOS_part_016.zip","https://github.com/user-attachments/files/36981949/WhoKilledMyBird_macOS_part_017.zip","https://github.com/user-attachments/files/36981950/WhoKilledMyBird_macOS_part_018.zip","https://github.com/user-attachments/files/36981951/WhoKilledMyBird_macOS_part_019.zip","https://github.com/user-attachments/files/36981954/WhoKilledMyBird_macOS_part_020.zip","https://github.com/user-attachments/files/36981962/WhoKilledMyBird_macOS_part_021.zip","https://github.com/user-attachments/files/36981963/WhoKilledMyBird_macOS_part_022.zip"]}};
-        async function downloadBirdBuild(kind, button) {
-          const build = birdBuilds[kind], status = document.getElementById("download-status"), original = button.textContent;
-          button.disabled = true;
-          try {
-            const parts = [];
-            for (let i = 0; i < build.chunks.length; i += 1) {
-              const response = await fetch(build.chunks[i], { cache: "no-store" });
-              if (!response.ok) throw new Error("分片加载失败");
-              parts.push(await response.arrayBuffer());
-              button.textContent = "正在准备下载 " + Math.round((i + 1) / build.chunks.length * 100) + "%";
-              status.textContent = button.textContent;
-            }
-            const link = document.createElement("a");
-            link.href = URL.createObjectURL(new Blob(parts, { type: "application/zip" }));
-            link.download = build.filename;
-            document.body.appendChild(link); link.click(); link.remove();
-            status.textContent = "已开始下载 " + build.filename;
-          } catch (error) {
-            status.textContent = "下载失败，请刷新页面后重试。"; console.error(error);
-          } finally { button.disabled = false; button.textContent = original; }
-        }
-        document.querySelectorAll("[data-build]").forEach((button) => button.addEventListener("click", () => downloadBirdBuild(button.dataset.build, button)));
-      </script>
     </main>
   </body>
 </html>
